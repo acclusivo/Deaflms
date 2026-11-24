@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { SignyAITutorModal } from '@/components/student/SignyAITutorModal';
 import { Navbar } from '@/components/common/Navbar';
+import { PartnersSection } from '@/components/home/PartnersSection';
 
 import { AgeSegment } from '@/lib/types';
 
@@ -268,7 +269,10 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 4. Course Catalog */}
+        {/* 4. Institutional Partners & Collaborators */}
+        <PartnersSection />
+
+        {/* 5. Course Catalog */}
         <section ref={coursesRef} id="courses" className="py-16 max-w-6xl mx-auto px-4 sm:px-6 space-y-8 scroll-mt-20">
 
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5EAF3] pb-5">
@@ -535,6 +539,9 @@ export default function LandingPage() {
               <button onClick={scrollToCourses} className="hover:text-[#1B4EA7] cursor-pointer">
                 Courses
               </button>
+              <a href="#partners" className="hover:text-[#1B4EA7] cursor-pointer">
+                Partners
+              </a>
               <Link href="/keyboard-trainer" className="hover:text-[#1B4EA7]">
                 Keyboard Trainer
               </Link>

@@ -1,4 +1,10 @@
-export type UserRole = 'student' | 'teacher' | 'parent' | 'admin';
+export type UserRole =
+  | 'student'
+  | 'teacher'
+  | 'parent'
+  | 'admin'
+  | 'individual'
+  | 'adult_learner';
 
 export type AgeSegment = '6-8' | '9-12' | '13-17' | '18+';
 
@@ -76,6 +82,12 @@ export interface UserProfile {
   membershipTier?: MembershipTier;
   subscription?: UserSubscription;
   enrolledCourseIds?: string[];
+  createdAt?: string;
+  updatedAt?: string;
+  lastActive?: string;
+  onboardingCompleted?: boolean;
+  isRealRegistration?: boolean;
+  completedLessonsCount?: number;
 }
 
 export type PaymentMethod = 'selar_instant' | 'manual_bank_transfer';

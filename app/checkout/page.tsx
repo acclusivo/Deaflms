@@ -4,8 +4,8 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { getCourseById, getCourses, OFFICIAL_BANK_DETAILS, generatePaymentReference } from '@/lib/api';
-import { Course, PaymentRecord } from '@/lib/types';
+import { getCourseById, getCourses } from '@/lib/api';
+import { Course } from '@/lib/types';
 import { PLANS_CATALOG } from '@/lib/plans';
 import {
   ArrowLeft,
@@ -15,16 +15,7 @@ import {
   Loader2,
   Sparkles,
   AlertCircle,
-  Clock,
   Zap,
-  Building2,
-  Copy,
-  Check,
-  ExternalLink,
-  CreditCard,
-  FileText,
-  UploadCloud,
-  ChevronRight,
   BookOpen,
 } from 'lucide-react';
 
@@ -41,17 +32,6 @@ function CheckoutContent() {
   // State
   const [course, setCourse] = useState<Course | null>(null);
   const [loadingCourse, setLoadingCourse] = useState(true);
-  const [activeTab, setActiveTab] = useState<'selar' | 'manual'>('selar');
-  const [uniqueRef, setUniqueRef] = useState<string>('');
-  const [copiedField, setCopiedField] = useState<string | null>(null);
-
-  // Manual payment form state
-  const [senderName, setSenderName] = useState(user?.displayName || '');
-  const [bankName, setBankName] = useState('GTBank');
-  const [transferDate, setTransferDate] = useState(new Date().toISOString().split('T')[0]);
-  const [proofUrl, setProofUrl] = useState('');
-  const [submittingManual, setSubmittingManual] = useState(false);
-  const [manualSubmittedRecord, setManualSubmittedRecord] = useState<PaymentRecord | null>(null);
 
   // Selar instant trigger state
   const [selarProcessing, setSelarProcessing] = useState(false);
@@ -61,7 +41,6 @@ function CheckoutContent() {
   // Pricing calculations
   const priceNgn = course?.priceNgn ?? (planParam === 'school_institutional' ? 45000 : 5000);
   const itemName = course?.title ?? (planParam ? PLANS_CATALOG[planParam as keyof typeof PLANS_CATALOG]?.name : 'Frontend Web Development in Nigerian Sign Language');
-  const itemAudience = course?.ageSegment || '18+';
 
   // Check if returning from a live Selar hosted redirect (?status=confirmed)
   useEffect(() => {
@@ -87,18 +66,6 @@ function CheckoutContent() {
       });
     }
   }, [statusParam, referenceParam, courseParam, planParam, user, updateProfile, priceNgn, selarConfirmedRecord]);
-
-  // Initialize reference code once on load
-  useEffect(() => {
-    setUniqueRef(generatePaymentReference());
-  }, []);
-
-  // Update sender name when auth user loads
-  useEffect(() => {
-    if (user?.displayName && !senderName) {
-      setSenderName(user.displayName);
-    }
-  }, [user, senderName]);
 
   // Load course details
   useEffect(() => {
@@ -146,12 +113,6 @@ function CheckoutContent() {
     }
   };
 
-  const copyToClipboard = (text: string, fieldId: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedField(fieldId);
-    setTimeout(() => setCopiedField(null), 2500);
-  };
-
   /**
    * Handle Instant Selar Payment (Production Link or Fast Webhook Demo)
    */
@@ -196,57 +157,9 @@ function CheckoutContent() {
       setSelarConfirmedRecord(data);
     } catch (e: any) {
       console.error('Selar error:', e);
-      setErrorMessage(e.message || 'Payment could not be verified automatically. You can switch to Manual Bank Transfer.');
+      setErrorMessage(e.message || 'Payment could not be verified automatically. Please try again or contact support.');
     } finally {
       setSelarProcessing(false);
-    }
-  };
-
-  /**
-   * Handle Manual Bank Transfer Proof Submission
-   */
-  const handleManualSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!senderName.trim() || !bankName.trim()) {
-      setErrorMessage('Please provide the sender name and bank name used for the transfer.');
-      return;
-    }
-
-    setSubmittingManual(true);
-    setErrorMessage(null);
-
-    try {
-      const payload = {
-        userId: user?.id || 'demo-learner-1',
-        userEmail: user?.email || 'learner@deaflms.org',
-        userName: senderName,
-        courseId: course?.id || 'course-frontend-web-1',
-        courseTitle: itemName,
-        amountNgn: priceNgn,
-        reference: uniqueRef,
-        bankName,
-        senderName,
-        transferDate,
-        proofUrl: proofUrl || 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=600&auto=format&fit=crop&q=80',
-      };
-
-      const res = await fetch('/api/billing/manual/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to submit payment proof');
-      }
-
-      setManualSubmittedRecord(data.payment);
-    } catch (e: any) {
-      console.error('Manual submit error:', e);
-      setErrorMessage(e.message || 'Submission failed. Please check your network and try again.');
-    } finally {
-      setSubmittingManual(false);
     }
   };
 
@@ -316,71 +229,6 @@ function CheckoutContent() {
     );
   }
 
-  // SUCCESS STATE: Manual Transfer Proof Submitted (Pending Admin Review)
-  if (manualSubmittedRecord) {
-    return (
-      <div className="max-w-xl w-full bg-white rounded-3xl p-6 sm:p-8 border-2 border-amber-300 shadow-xl space-y-6 animate-fade-in">
-        <div className="w-16 h-16 rounded-3xl bg-amber-50 text-amber-700 flex items-center justify-center mx-auto border-2 border-amber-200">
-          <Clock className="w-8 h-8" />
-        </div>
-
-        <div className="text-center space-y-2">
-          <span className="text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 px-2.5 py-1 rounded-md border border-amber-300">
-            ⏳ Proof Received • Pending Verification
-          </span>
-          <h1 className="text-2xl font-black text-slate-900">Transfer Proof Submitted!</h1>
-          <p className="text-sm text-slate-600 font-medium">
-            Thank you, <strong>{manualSubmittedRecord.userName}</strong>. Our finance administrator will reconcile your transfer of <strong>₦{manualSubmittedRecord.amountNgn.toLocaleString()}</strong> and activate your course enrolment.
-          </p>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-2">
-          <div className="flex justify-between text-slate-600">
-            <span className="font-bold">Payment Reference:</span>
-            <span className="font-mono text-slate-900 font-black">{manualSubmittedRecord.reference}</span>
-          </div>
-          <div className="flex justify-between text-slate-600">
-            <span className="font-bold">Bank Used:</span>
-            <span className="font-bold text-slate-900">{manualSubmittedRecord.bankName}</span>
-          </div>
-          <div className="flex justify-between text-slate-600">
-            <span className="font-bold">Sender Name:</span>
-            <span className="font-bold text-slate-900">{manualSubmittedRecord.senderName}</span>
-          </div>
-          <div className="flex justify-between text-slate-600">
-            <span className="font-bold">Status:</span>
-            <span className="font-black text-amber-700 bg-amber-100 px-2 py-0.5 rounded">Pending Admin Approval</span>
-          </div>
-        </div>
-
-        <div className="p-3.5 rounded-xl bg-[#F0F4FA] border border-[#ABB8D7]/40 text-xs text-[#00177D] space-y-1">
-          <div className="font-bold flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-[#1B4EA7] shrink-0" />
-            Verification Window
-          </div>
-          <p className="text-[#1F2937] text-[11px] leading-relaxed">
-            Manual transfers are reconciled within 1-2 hours during business hours. You can track this verification status anytime from your account.
-          </p>
-        </div>
-
-        <div className="space-y-2 pt-2">
-          <Link
-            href="/student/payments"
-            className="w-full py-4 px-6 rounded-2xl bg-[#1B4EA7] hover:bg-[#00177D] text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2"
-          >
-            <span>Track Verification Status in My Account →</span>
-          </Link>
-          <Link
-            href="/student/dashboard"
-            className="w-full py-2.5 px-4 rounded-xl text-slate-500 hover:text-slate-800 font-bold text-xs transition block text-center"
-          >
-            Return to Dashboard
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="max-w-2xl w-full bg-white rounded-3xl p-6 sm:p-8 border-2 border-slate-200 shadow-xl space-y-6 animate-fade-in">
       {/* Top Breadcrumb & SSL Badge */}
@@ -438,72 +286,26 @@ function CheckoutContent() {
         </div>
       </div>
 
-      {/* Payment Engine Selection Tabs */}
-      <div className="space-y-3">
+      {/* Payment Method Details */}
+      <div className="space-y-4">
         <div className="flex items-center justify-between">
           <label className="text-xs font-black uppercase tracking-wider text-slate-700">
-            Choose Payment Method:
+            Payment Method:
           </label>
-          <span className="text-[10px] font-bold text-slate-500">2 Options Available</span>
+          <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+            ⚡ Instant Activation
+          </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl border border-slate-200">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('selar');
-              setErrorMessage(null);
-            }}
-            className={`py-3 px-3 rounded-xl font-black text-xs transition flex flex-col sm:flex-row items-center justify-center gap-2 ${
-              activeTab === 'selar'
-                ? 'bg-white text-slate-900 shadow-sm border border-slate-200'
-                : 'text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            <div className="flex items-center gap-1.5">
-              <Zap className={`w-4 h-4 ${activeTab === 'selar' ? 'text-amber-500 fill-amber-500' : 'text-slate-400'}`} />
-              <span>Instant Selar</span>
-            </div>
-            <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
-              5 Seconds
-            </span>
-          </button>
+        {/* Error alert if any */}
+        {errorMessage && (
+          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2 animate-fade-in">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
 
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('manual');
-              setErrorMessage(null);
-            }}
-            className={`py-3 px-3 rounded-xl font-black text-xs transition flex flex-col sm:flex-row items-center justify-center gap-2 ${
-              activeTab === 'manual'
-                ? 'bg-white text-slate-900 shadow-sm border border-slate-200'
-                : 'text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            <div className="flex items-center gap-1.5">
-              <Building2 className={`w-4 h-4 ${activeTab === 'manual' ? 'text-[#1B4EA7]' : 'text-slate-400'}`} />
-              <span>Bank Transfer</span>
-            </div>
-            <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">
-              Manual Fallback
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* Error alert if any */}
-      {errorMessage && (
-        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2 animate-fade-in">
-          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
-
-      {/* ==================================================================== */}
-      {/* TAB 1: INSTANT SELAR CHECKOUT                                        */}
-      {/* ==================================================================== */}
-      {activeTab === 'selar' && (
+        {/* Instant Selar Gateway Card */}
         <div className="space-y-4 animate-fade-in">
           <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-2">
             <div className="flex items-center gap-2 font-black text-amber-900 text-sm">
@@ -511,7 +313,7 @@ function CheckoutContent() {
               <span>Fastest &amp; Zero Paperwork: Pay with Card, USSD, or Bank App</span>
             </div>
             <p className="text-xs text-amber-800 leading-relaxed font-medium">
-              Selar instantly confirms your payment and activates your course in real time via secure webhook. No waiting for manual administrative review.
+              Selar instantly confirms your payment and activates your course in real time via secure webhook. Your access is unlocked automatically in seconds.
             </p>
             <div className="pt-1 flex flex-wrap items-center gap-2 text-[10px] font-bold text-amber-800">
               <span className="bg-amber-100 px-2 py-0.5 rounded">✓ Verve / Visa / Mastercard</span>
@@ -588,182 +390,7 @@ function CheckoutContent() {
             </p>
           </div>
         </div>
-      )}
-
-      {/* ==================================================================== */}
-      {/* TAB 2: MANUAL BANK TRANSFER FALLBACK                                 */}
-      {/* ==================================================================== */}
-      {activeTab === 'manual' && (
-        <div className="space-y-5 animate-fade-in">
-          {/* Bank Details Box */}
-          <div className="p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-                  Official Receiving Bank
-                </span>
-                <h3 className="text-base font-black text-slate-900">{OFFICIAL_BANK_DETAILS.bankName}</h3>
-              </div>
-              <span className="text-[10px] font-black uppercase text-[#1B4EA7] bg-[#F0F4FA] border border-[#ABB8D7]/40 px-2 py-0.5 rounded">
-                Verified Account
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              {/* Account Number with Copy */}
-              <div className="p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Account Number</span>
-                  <span className="text-base font-mono font-black text-slate-900">
-                    {OFFICIAL_BANK_DETAILS.accountNumber}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(OFFICIAL_BANK_DETAILS.accountNumber, 'account')}
-                  className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
-                  title="Copy Account Number"
-                >
-                  {copiedField === 'account' ? (
-                    <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5" /> Copied
-                    </span>
-                  ) : (
-                    <Copy className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-
-              {/* Unique Payment Reference with Copy */}
-              <div className="p-3 bg-white rounded-xl border border-amber-300 bg-amber-50/30 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-bold text-amber-700 block uppercase">Transfer Narration / Ref</span>
-                  <span className="text-sm font-mono font-black text-amber-950">
-                    {uniqueRef}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(uniqueRef, 'ref')}
-                  className="p-2 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 transition"
-                  title="Copy Reference"
-                >
-                  {copiedField === 'ref' ? (
-                    <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5" /> Copied
-                    </span>
-                  ) : (
-                    <Copy className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <div className="text-[11px] text-slate-600 bg-white p-3 rounded-xl border border-slate-200 space-y-1">
-              <div className="flex justify-between">
-                <span className="font-bold text-slate-500">Account Name:</span>
-                <span className="font-bold text-slate-900">{OFFICIAL_BANK_DETAILS.accountName}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="font-bold text-slate-500">Amount to Transfer:</span>
-                <span className="font-black text-slate-900">₦{priceNgn.toLocaleString()}</span>
-              </div>
-            </div>
-
-            <div className="text-[11px] text-amber-800 bg-amber-50 p-2.5 rounded-lg border border-amber-200 flex items-center gap-1.5">
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>
-                <strong>Important:</strong> Put <strong>{uniqueRef}</strong> in the transfer remark or narration in your bank app.
-              </span>
-            </div>
-          </div>
-
-          {/* Form to submit proof */}
-          <form onSubmit={handleManualSubmit} className="space-y-4 pt-1">
-            <div className="flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[#1B4EA7]" />
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-800">
-                Step 2: Submit Your Transfer Proof
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700">Sender’s Full Name</label>
-                <input
-                  type="text"
-                  required
-                  value={senderName}
-                  onChange={(e) => setSenderName(e.target.value)}
-                  placeholder="e.g. Amina Bello"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B4EA7]/20 focus:border-[#1B4EA7] text-slate-900 font-medium"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700">Sending Bank Used</label>
-                <select
-                  value={bankName}
-                  onChange={(e) => setBankName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B4EA7]/20 focus:border-[#1B4EA7] text-slate-900 font-medium bg-white"
-                >
-                  <option value="GTBank">Guaranty Trust Bank (GTBank)</option>
-                  <option value="Access Bank">Access Bank</option>
-                  <option value="Zenith Bank">Zenith Bank</option>
-                  <option value="First Bank">First Bank of Nigeria</option>
-                  <option value="UBA">United Bank for Africa (UBA)</option>
-                  <option value="Kuda Bank">Kuda Bank</option>
-                  <option value="OPay">OPay</option>
-                  <option value="PalmPay">PalmPay</option>
-                  <option value="Wema Bank / ALAT">Wema Bank / ALAT</option>
-                  <option value="Fidelity Bank">Fidelity Bank</option>
-                  <option value="Other">Other Bank / Fintech</option>
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700">Transfer Date</label>
-                <input
-                  type="date"
-                  required
-                  value={transferDate}
-                  onChange={(e) => setTransferDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B4EA7]/20 focus:border-[#1B4EA7] text-slate-900 font-medium bg-white"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-bold text-slate-700">Receipt Image URL (Optional)</label>
-                <input
-                  type="text"
-                  value={proofUrl}
-                  onChange={(e) => setProofUrl(e.target.value)}
-                  placeholder="https://... receipt image link"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1B4EA7]/20 focus:border-[#1B4EA7] text-slate-900 font-medium"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={submittingManual}
-              className="w-full py-4 px-6 rounded-2xl bg-[#1B4EA7] hover:bg-[#00177D] text-white font-black text-sm shadow-md transition interactive-target flex items-center justify-center gap-2 disabled:opacity-60"
-            >
-              {submittingManual ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Submitting Transfer Proof...</span>
-                </>
-              ) : (
-                <>
-                  <UploadCloud className="w-4 h-4" />
-                  <span>Submit Payment Proof for Verification</span>
-                </>
-              )}
-            </button>
-          </form>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

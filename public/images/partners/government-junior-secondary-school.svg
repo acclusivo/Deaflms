@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 80" width="280" height="80" role="img" aria-label="Government Junior Secondary School Logo">
+  <defs>
+    <linearGradient id="gjssGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#0369A1"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="276" height="76" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+  <g transform="translate(14, 12)">
+    <circle cx="28" cy="28" r="26" fill="url(#gjssGrad)"/>
+    <circle cx="28" cy="28" r="23" fill="none" stroke="#BAE6FD" stroke-width="1.5"/>
+    <path d="M25 36h6l-1-10h-4z" fill="#F4B942"/>
+    <path d="M28 17c-2 2-3 4-1 6 1.5-1.5 2-2 1.5-3 1.5 2 2.5 3 1.5 4.5 2-1 2.5-3.5-.5-6-.5 1-1 1-1.5-.5z" fill="#EF4444"/>
+    <path d="M21 37h14v2H21z" fill="#FFFFFF"/>
+  </g>
+  <g transform="translate(80, 24)">
+    <text x="0" y="16" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="900" fill="#0369A1" letter-spacing="0.2">Govt. Junior</text>
+    <text x="0" y="32" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="800" fill="#0284C7">Secondary School</text>
+    <text x="0" y="44" font-family="system-ui, -apple-system, sans-serif" font-size="8.5" font-weight="600" fill="#64748B">GJSS Inclusive Education Unit</text>
+  </g>
+</svg>

@@ -4,10 +4,10 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { UserProfile, UserRole, AgeSegment } from './types';
 import { MOCK_CURRENT_USER, MOCK_TEACHER, MOCK_PARENT, MOCK_ADMIN } from './mock-data';
 import { isSupabaseConfigured, supabase } from './supabase/client';
+import { canonicalRole } from './role-utils';
 
 export interface RegisteredAccount {
   email: string;
-  password: string;
   profile: UserProfile;
 }
 
@@ -17,6 +17,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (role?: UserRole, email?: string, password?: string) => Promise<{ success: boolean; error?: string; role?: UserRole }>;
+  sendMagicLink: (email: string) => Promise<{ success: boolean; error?: string }>;
+  completeMagicLinkLogin: (role?: UserRole) => Promise<{ success: boolean; error?: string; role?: UserRole }>;
   signup: (
     displayName: string,
     email: string,
@@ -25,13 +27,15 @@ interface AuthContextType {
     ageSegment?: AgeSegment,
     customAge?: number,
     schoolOrOrganization?: string
-  ) => Promise<{ success: boolean; error?: string; pendingApproval?: boolean }>;
+  ) => Promise<{ success: boolean; error?: string; pendingApproval?: boolean; needsEmailConfirmation?: boolean }>;
   logout: () => void;
   quickLogin: (targetRole: UserRole) => void;
   updateProfile: (updates: Partial<UserProfile>) => void;
   approveTeacher: (emailOrId: string) => Promise<boolean>;
   rejectTeacher: (emailOrId: string) => Promise<boolean>;
   getPendingTeachers: () => RegisteredAccount[];
+  resetPassword: (email: string) => Promise<{ success: boolean; error?: string }>;
+  updatePassword: (newPassword: string) => Promise<{ success: boolean; error?: string }>;
   demoCredentials: {
     student: { email: string; pass: string; label: string };
     teacher: { email: string; pass: string; label: string };
@@ -49,17 +53,17 @@ export const DEMO_CREDENTIALS = {
   student: {
     email: 'student@deaflms.org',
     pass: 'learner123',
-    label: 'Learner Portal',
+    label: 'Individual Learner',
   },
   parent: {
     email: 'parent@deaflms.org',
     pass: 'parent123',
-    label: 'Parent Portal',
+    label: 'Adult Learner',
   },
   teacher: {
     email: 'teacher@deaflms.org',
     pass: 'teacher123',
-    label: 'Facilitator Studio',
+    label: 'Teacher Studio',
   },
   admin: {
     email: 'admin@deaflms.org',
@@ -71,28 +75,55 @@ export const DEMO_CREDENTIALS = {
 const DEFAULT_ACCOUNTS: RegisteredAccount[] = [
   {
     email: 'student@deaflms.org',
-    password: 'learner123',
     profile: MOCK_CURRENT_USER,
   },
   {
+    email: 'chioma.florence@student.deaflms.org',
+    profile: {
+      id: 'student-chioma-florence',
+      email: 'chioma.florence@student.deaflms.org',
+      displayName: 'Chioma Florence',
+      role: 'student',
+      approvalStatus: 'approved',
+      gradeLevel: 'Primary 5 / Visual Learner',
+      ageSegment: '9-12',
+      schoolOrOrganization: 'Abuja Inclusive Academy for the Deaf',
+      avatarUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80',
+      totalStars: 15,
+      enrolledCourseIds: ['course-digital-literacy-1', 'course-frontend-web-1'],
+    },
+  },
+  {
+    email: 'victor.oricha@student.deaflms.org',
+    profile: {
+      id: 'student-victor-oricha',
+      email: 'victor.oricha@student.deaflms.org',
+      displayName: 'Victor Oricha',
+      role: 'student',
+      approvalStatus: 'approved',
+      gradeLevel: 'Junior Secondary / Visual Learner',
+      ageSegment: '13-17',
+      schoolOrOrganization: 'Abuja Inclusive Academy for the Deaf',
+      avatarUrl: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80',
+      totalStars: 20,
+      enrolledCourseIds: ['course-digital-literacy-1', 'course-frontend-web-1'],
+    },
+  },
+  {
     email: 'parent@deaflms.org',
-    password: 'parent123',
     profile: MOCK_PARENT,
   },
   {
     email: 'teacher@deaflms.org',
-    password: 'teacher123',
     profile: MOCK_TEACHER,
   },
   {
     email: 'admin@deaflms.org',
-    password: 'admin123',
     profile: MOCK_ADMIN,
   },
   // Sample Pending Teacher Application for demo of Admin Approval Workflow
   {
     email: 'samuel.adeyemi@school.org',
-    password: 'teacher123',
     profile: {
       id: 'teacher-pending-demo',
       email: 'samuel.adeyemi@school.org',
@@ -121,12 +152,16 @@ function getStoredAccounts(): RegisteredAccount[] {
       localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(DEFAULT_ACCOUNTS));
       return DEFAULT_ACCOUNTS;
     }
-    // Always merge DEFAULT_ACCOUNTS so demo accounts (admin, teacher, student, parent) are guaranteed to exist
+    // Always merge DEFAULT_ACCOUNTS so demo accounts are guaranteed to exist,
+    // and strictly purge any legacy plain-text password properties.
     const accountMap = new Map<string, RegisteredAccount>();
     DEFAULT_ACCOUNTS.forEach((acc) => accountMap.set(acc.email.toLowerCase(), acc));
     parsed.forEach((acc) => {
-      if (acc && acc.email) {
-        accountMap.set(acc.email.toLowerCase(), acc);
+      if (acc && acc.email && acc.profile) {
+        accountMap.set(acc.email.toLowerCase(), {
+          email: acc.email,
+          profile: acc.profile,
+        });
       }
     });
     return Array.from(accountMap.values());
@@ -139,8 +174,16 @@ function saveAccount(account: RegisteredAccount) {
   try {
     const current = getStoredAccounts();
     const filtered = current.filter((a) => a.email.toLowerCase() !== account.email.toLowerCase());
-    const updated = [...filtered, account];
+    // Security: Only store sanitized profile and email; NEVER store plain-text passwords.
+    const sanitizedAccount: RegisteredAccount = {
+      email: account.email,
+      profile: account.profile,
+    };
+    const updated = [...filtered, sanitizedAccount];
     localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(updated));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('deaflms_data_updated'));
+    }
   } catch (e) {
     console.warn('Error saving local account:', e);
   }
@@ -200,6 +243,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   ): Promise<{ success: boolean; error?: string; role?: UserRole }> => {
     setIsLoading(true);
 
+    const targetRole = role ? canonicalRole(role) : undefined;
     const normalizedEmail = (email || '').trim().toLowerCase();
     const cleanPassword = (password || '').trim();
 
@@ -247,11 +291,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           } catch {}
 
           const resolvedRole: UserRole =
-            (profileRow?.role as UserRole) ||
-            (data.user.user_metadata?.role as UserRole) ||
-            localMatch?.profile.role ||
-            role ||
+            canonicalRole(profileRow?.role) ||
+            canonicalRole(data.user.user_metadata?.role) ||
+            (localMatch ? canonicalRole(localMatch.profile.role) : undefined) ||
+            targetRole ||
             'student';
+
+          // Strict Admin Role Enforcement
+          if (targetRole === 'admin' && resolvedRole !== 'admin') {
+            setIsLoading(false);
+            return {
+              success: false,
+              error: 'Access Denied: Platform administrator credentials required.',
+            };
+          }
 
           const approvalStatus = profileRow?.approval_status || localMatch?.profile.approvalStatus || 'approved';
 
@@ -260,7 +313,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setIsLoading(false);
             return {
               success: false,
-              error: 'Your teacher account is pending administrator approval.',
+              error: 'Your teacher account is pending administrator approval. An administrator must verify and approve your account before you can sign in.',
+            };
+          }
+
+          if (resolvedRole === 'teacher' && approvalStatus === 'rejected') {
+            setIsLoading(false);
+            return {
+              success: false,
+              error: 'Your teacher registration was not approved. Please contact platform administration.',
             };
           }
 
@@ -276,7 +337,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             approvalStatus,
             ageSegment: profileRow?.age_segment || localMatch?.profile.ageSegment || '9-12',
             customAge: profileRow?.custom_age || localMatch?.profile.customAge,
-            schoolOrOrganization: profileRow?.school_organization || localMatch?.profile.schoolOrOrganization,
+            schoolOrOrganization: profileRow?.school_organization || profileRow?.school_or_organization || localMatch?.profile.schoolOrOrganization,
+            gradeLevel: profileRow?.grade_level || localMatch?.profile.gradeLevel,
             avatarUrl:
               profileRow?.avatar_url ||
               localMatch?.profile.avatarUrl ||
@@ -285,48 +347,100 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 : resolvedRole === 'parent'
                 ? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80'
                 : 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80'),
-            totalStars: profileRow?.total_stars || localMatch?.profile.totalStars || 0,
+            totalStars: profileRow?.total_stars !== undefined ? profileRow.total_stars : (localMatch?.profile.totalStars || 0),
             enrolledCourseIds: ['course-digital-literacy-1'],
           };
 
+          // If no profile row existed yet in public.profiles, create it now!
+          if (!profileRow) {
+            try {
+              await supabase.from('profiles').upsert([
+                {
+                  id: data.user.id,
+                  email: normalizedEmail,
+                  display_name: profile.displayName,
+                  role: resolvedRole,
+                  approval_status: approvalStatus,
+                  school_organization: profile.schoolOrOrganization,
+                  grade_level: profile.gradeLevel,
+                  age_segment: profile.ageSegment,
+                  total_stars: profile.totalStars,
+                },
+              ]);
+            } catch {}
+          }
+
+          // Security: Save account without plain-text password
           saveAccount({
             email: normalizedEmail,
-            password: cleanPassword,
             profile,
           });
 
           persistUser(profile);
           setIsLoading(false);
           return { success: true, role: resolvedRole };
+        } else if (error) {
+          // Check if this is a pre-seeded demo credential before rejecting
+          const demoRole = Object.keys(DEMO_CREDENTIALS).find(
+            (k) => DEMO_CREDENTIALS[k as keyof typeof DEMO_CREDENTIALS].email.toLowerCase() === normalizedEmail
+          ) as keyof typeof DEMO_CREDENTIALS | undefined;
+
+          if (!demoRole || DEMO_CREDENTIALS[demoRole].pass !== cleanPassword) {
+            setIsLoading(false);
+            if (targetRole === 'admin') {
+              return { success: false, error: 'Access Denied: Invalid administrator credentials.' };
+            }
+            if (targetRole === 'teacher') {
+              return { success: false, error: 'Invalid teacher credentials. Please verify your email and password.' };
+            }
+            return {
+              success: false,
+              error: 'Your email or password is incorrect. Please check your details and try again.',
+            };
+          }
         }
       } catch (err: any) {
         console.warn('Supabase auth network notice:', err);
       }
     }
 
-    // 4. Local Verified Account Registry
+    // 4. Demo and Local Fallback Credentials
     if (normalizedEmail) {
-      if (localMatch) {
-        if (cleanPassword && cleanPassword !== localMatch.password) {
+      const demoRole = Object.keys(DEMO_CREDENTIALS).find(
+        (k) => DEMO_CREDENTIALS[k as keyof typeof DEMO_CREDENTIALS].email.toLowerCase() === normalizedEmail
+      ) as keyof typeof DEMO_CREDENTIALS | undefined;
+
+      if (demoRole && DEMO_CREDENTIALS[demoRole].pass === cleanPassword) {
+        const canonicalDemoRole = demoRole === 'student' ? 'student' : demoRole === 'parent' ? 'parent' : demoRole === 'teacher' ? 'teacher' : 'admin';
+        if (targetRole === 'admin' && canonicalDemoRole !== 'admin') {
           setIsLoading(false);
           return {
             success: false,
-            error: 'Incorrect password. Please verify your credentials.',
+            error: 'Access Denied: Platform administrator credentials required.',
           };
         }
-
-        const activeRole: UserRole = localMatch.profile.role || role || 'student';
-        const activeProfile: UserProfile = {
-          ...localMatch.profile,
-          role: activeRole,
-        };
-        persistUser(activeProfile);
+        const profile = localMatch ? localMatch.profile : (
+          canonicalDemoRole === 'admin' ? MOCK_ADMIN :
+          canonicalDemoRole === 'teacher' ? MOCK_TEACHER :
+          canonicalDemoRole === 'parent' ? MOCK_PARENT :
+          MOCK_CURRENT_USER
+        );
+        persistUser(profile);
         setIsLoading(false);
-        return { success: true, role: activeRole };
+        return { success: true, role: profile.role };
+      }
+
+      // If user is trying to log in as admin without valid admin credentials
+      if (targetRole === 'admin') {
+        setIsLoading(false);
+        return {
+          success: false,
+          error: 'Access Denied: Invalid administrator credentials.',
+        };
       }
 
       // If user is trying to log in as teacher without a registered account
-      if (role === 'teacher') {
+      if (targetRole === 'teacher') {
         setIsLoading(false);
         return {
           success: false,
@@ -334,42 +448,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       }
 
-      // If user enters credentials for student or parent, register locally
-      if (cleanPassword && cleanPassword.length >= 4) {
-        const autoRole: UserRole = role || 'student';
-        const newProfile: UserProfile = {
-          id: `user-${Date.now()}`,
-          email: normalizedEmail,
-          displayName: normalizedEmail.split('@')[0].replace(/[-_.]/g, ' '),
-          role: autoRole,
-          approvalStatus: 'approved',
-          ageSegment: '9-12',
-          avatarUrl:
-            autoRole === 'parent'
-              ? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80'
-              : 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80',
-          totalStars: 0,
-        };
-        saveAccount({
-          email: normalizedEmail,
-          password: cleanPassword,
-          profile: newProfile,
-        });
-        persistUser(newProfile);
-        setIsLoading(false);
-        return { success: true, role: autoRole };
-      }
-
+      // If user entered valid format but credentials could not be verified by Supabase Auth:
       setIsLoading(false);
       return {
         success: false,
-        error: 'Account not found. Please register an account first.',
+        error: 'Your email or password is incorrect. Please check your details and try again.',
       };
     }
 
     // 5. Clean guest login when no email provided
-    const targetRole: UserRole = role || 'student';
-    if (targetRole === 'teacher') {
+    const fallbackTarget: UserRole = targetRole || 'student';
+    if (fallbackTarget === 'admin') {
+      setIsLoading(false);
+      return {
+        success: false,
+        error: 'Administrator console requires valid administrator credentials.',
+      };
+    }
+
+    if (fallbackTarget === 'teacher') {
       setIsLoading(false);
       return {
         success: false,
@@ -379,9 +476,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const fallbackProfile: UserProfile = {
       id: `user-guest-${Date.now()}`,
-      email: `${targetRole}@deaflms.org`,
-      displayName: targetRole === 'parent' ? 'Guest Parent' : targetRole === 'admin' ? 'Guest Administrator' : 'Guest Learner',
-      role: targetRole,
+      email: `${fallbackTarget}@deaflms.org`,
+      displayName: fallbackTarget === 'parent' ? 'Guest Adult Learner' : 'Guest Individual Learner',
+      role: fallbackTarget,
       approvalStatus: 'approved',
       ageSegment: '9-12',
       avatarUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80',
@@ -391,7 +488,107 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     persistUser(fallbackProfile);
     setIsLoading(false);
-    return { success: true, role: targetRole };
+    return { success: true, role: fallbackTarget };
+  };
+
+  const sendMagicLink = async (email: string) => {
+    if (!isSupabaseConfigured || !supabase) {
+      return { success: false, error: 'Email sign-in requires Supabase to be configured.' };
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) return { success: false, error: 'Enter your email address first.' };
+    const { error } = await supabase.auth.signInWithOtp({
+      email: normalizedEmail,
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+    });
+    return error ? { success: false, error: error.message } : { success: true };
+  };
+
+  const completeMagicLinkLogin = async (targetRole?: UserRole) => {
+    if (!isSupabaseConfigured || !supabase) return { success: false, error: 'Supabase is not configured.' };
+    setIsLoading(true);
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session?.user) return { success: false, error: 'This sign-in link is invalid or has expired. Request a new one.' };
+      const authUser = sessionData.session.user;
+      const normalizedEmail = (authUser.email || '').toLowerCase();
+      const localMatch = getStoredAccounts().find((account) => account.email.toLowerCase() === normalizedEmail);
+      const { data: profileRow, error: profileError } = await supabase.from('profiles').select('*').eq('id', authUser.id).maybeSingle();
+      if (profileError) return { success: false, error: 'Could not load your DeafLMS profile. Please try again.' };
+      const resolvedRole = canonicalRole(profileRow?.role) || canonicalRole(authUser.user_metadata?.role) || canonicalRole(localMatch?.profile.role) || targetRole || 'student';
+      if (targetRole && resolvedRole !== targetRole) return { success: false, error: 'This account does not have access to the selected portal.' };
+      const approvalStatus = profileRow?.approval_status || localMatch?.profile.approvalStatus || 'approved';
+      if (resolvedRole === 'teacher' && approvalStatus !== 'approved') return { success: false, error: approvalStatus === 'pending' ? 'Your teacher account is pending administrator approval.' : 'Your teacher registration was not approved. Please contact platform administration.' };
+      const profile: UserProfile = {
+        id: authUser.id, email: authUser.email || normalizedEmail,
+        displayName: profileRow?.display_name || authUser.user_metadata?.display_name || localMatch?.profile.displayName || normalizedEmail.split('@')[0],
+        role: resolvedRole, approvalStatus,
+        ageSegment: profileRow?.age_segment || localMatch?.profile.ageSegment || '9-12',
+        customAge: profileRow?.custom_age || localMatch?.profile.customAge,
+        schoolOrOrganization: profileRow?.school_organization || profileRow?.school_or_organization || localMatch?.profile.schoolOrOrganization,
+        gradeLevel: profileRow?.grade_level || localMatch?.profile.gradeLevel,
+        avatarUrl: profileRow?.avatar_url || localMatch?.profile.avatarUrl,
+        totalStars: profileRow?.total_stars ?? localMatch?.profile.totalStars ?? 0,
+        enrolledCourseIds: localMatch?.profile.enrolledCourseIds || ['course-digital-literacy-1'],
+      };
+      persistUser(profile);
+      return { success: true, role: resolvedRole };
+    } catch {
+      return { success: false, error: 'Could not complete email sign-in. Please request a new link.' };
+    } finally { setIsLoading(false); }
+  };
+
+  const resetPassword = async (email: string): Promise<{ success: boolean; error?: string }> => {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return { success: false, error: 'Please enter a valid email address.' };
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const redirectTo =
+          typeof window !== 'undefined'
+            ? `${window.location.origin}/auth/callback?type=recovery`
+            : undefined;
+
+        const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+          redirectTo,
+        });
+
+        if (error) {
+          console.warn('Supabase password reset notice:', error.message);
+          return { success: false, error: error.message };
+        }
+      } catch (err: any) {
+        console.warn('Password reset network notice:', err);
+      }
+    }
+
+    // Always succeed generically to prevent email enumeration
+    return { success: true };
+  };
+
+  const updatePassword = async (newPassword: string): Promise<{ success: boolean; error?: string }> => {
+    const cleanPassword = (newPassword || '').trim();
+    if (cleanPassword.length < 8) {
+      return { success: false, error: 'Your password must be at least 8 characters.' };
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { error } = await supabase.auth.updateUser({
+          password: cleanPassword,
+        });
+
+        if (error) {
+          return { success: false, error: error.message };
+        }
+      } catch (err: any) {
+        return { success: false, error: err?.message || 'Failed to update password.' };
+      }
+    }
+
+    return { success: true };
   };
 
   const signup = async (
@@ -402,11 +599,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     ageSegment?: AgeSegment,
     customAge?: number,
     schoolOrOrganization?: string
-  ): Promise<{ success: boolean; error?: string; pendingApproval?: boolean }> => {
+  ): Promise<{ success: boolean; error?: string; pendingApproval?: boolean; needsEmailConfirmation?: boolean }> => {
     setIsLoading(true);
     const normalizedEmail = email.trim().toLowerCase();
-    const cleanPassword = (password || 'learner123').trim();
-    const isTeacher = role === 'teacher';
+    const cleanPassword = (password || '').trim();
+    const canonical = canonicalRole(role);
+
+    // Validate Full Name
+    if (!displayName || !displayName.trim()) {
+      setIsLoading(false);
+      return { success: false, error: 'Please enter your full name.' };
+    }
+
+    // Validate Email Format
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setIsLoading(false);
+      return { success: false, error: 'Please enter a valid email address.' };
+    }
+
+    // Validate Password Length (Minimum 8 Characters)
+    if (!cleanPassword || cleanPassword.length < 8) {
+      setIsLoading(false);
+      return { success: false, error: 'Your password must be at least 8 characters.' };
+    }
+
+    // Prevent public creation of admin accounts
+    if (canonical === 'admin') {
+      setIsLoading(false);
+      return {
+        success: false,
+        error: 'Administrator accounts cannot be created via public registration.',
+      };
+    }
+
+    // Prevent public creation of teacher accounts
+    if (canonical === 'teacher') {
+      setIsLoading(false);
+      return {
+        success: false,
+        error: 'Teacher accounts cannot be created via public registration. Educator access requires school partnership onboarding or an administrator invitation.',
+      };
+    }
 
     const calculatedSegment: AgeSegment =
       ageSegment ||
@@ -420,29 +653,124 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           : '18+'
         : '9-12');
 
+    let assignedUserId = `user-${Date.now()}`;
+    let needsEmailConfirmation = false;
+
+    // 1. Call server-side registration endpoint (/api/auth/register)
+    if (typeof window !== 'undefined') {
+      try {
+        const regRes = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            displayName: displayName.trim(),
+            email: normalizedEmail,
+            password: cleanPassword,
+            role: canonical,
+            schoolOrOrganization: schoolOrOrganization?.trim(),
+            gradeLevel: canonical === 'student' ? 'Primary / Visual Learner' : undefined,
+            ageSegment: calculatedSegment,
+            customAge,
+          }),
+        });
+
+        const regJson = await regRes.json();
+        if (regJson.success && regJson.user?.id) {
+          assignedUserId = regJson.user.id;
+        } else if (!regJson.success && regJson.error) {
+          setIsLoading(false);
+          const isDuplicate =
+            regJson.error.toLowerCase().includes('already exist') ||
+            regJson.error.toLowerCase().includes('already registered');
+          return {
+            success: false,
+            error: isDuplicate
+              ? 'An account may already exist. Try signing in or resetting your password.'
+              : regJson.error,
+          };
+        }
+      } catch (e) {
+        console.warn('Server registration sync notice:', e);
+      }
+    }
+
+    // 2. Also register via client Supabase Auth if online
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { data: authData, error: authErr } = await supabase.auth.signUp({
+          email: normalizedEmail,
+          password: cleanPassword,
+          options: {
+            data: {
+              display_name: displayName.trim(),
+              role: canonical,
+              school_organization: schoolOrOrganization?.trim(),
+              age_segment: calculatedSegment,
+            },
+          },
+        });
+
+        if (authErr) {
+          if (authErr.message?.toLowerCase().includes('already registered')) {
+            setIsLoading(false);
+            return {
+              success: false,
+              error: 'An account may already exist. Try signing in or resetting your password.',
+            };
+          }
+        } else if (authData?.user) {
+          assignedUserId = authData.user.id;
+          // In Supabase, if email confirmation is enabled, session is null or confirmation pending
+          if (!authData.session && !authData.user.confirmed_at) {
+            needsEmailConfirmation = true;
+          }
+
+          // Direct client sync to public.profiles ensuring database persistence
+          try {
+            await supabase.from('profiles').upsert([
+              {
+                id: authData.user.id,
+                email: normalizedEmail,
+                display_name: displayName.trim(),
+                role: canonical,
+                approval_status: 'approved',
+                school_organization: schoolOrOrganization?.trim(),
+                grade_level: canonical === 'student' ? 'Primary / Visual Learner' : undefined,
+                age_segment: calculatedSegment,
+                custom_age: customAge || null,
+                total_stars: canonical === 'student' ? 10 : 0,
+              },
+            ]);
+          } catch (upsertErr) {
+            console.warn('Client profile sync notice:', upsertErr);
+          }
+        }
+      } catch (err) {
+        console.warn('Client Supabase auth signup notice:', err);
+      }
+    }
+
     const newProfile: UserProfile = {
-      id: `user-${Date.now()}`,
+      id: assignedUserId,
       email: normalizedEmail,
       displayName: displayName.trim() || normalizedEmail.split('@')[0],
-      role,
+      role: canonical,
       ageSegment: calculatedSegment,
       customAge,
       schoolOrOrganization: schoolOrOrganization?.trim(),
-      approvalStatus: isTeacher ? 'pending' : 'approved',
+      gradeLevel: canonical === 'student' ? 'Primary / Visual Learner' : undefined,
+      approvalStatus: 'approved',
       avatarUrl:
-        role === 'teacher'
-          ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
-          : role === 'parent'
+        canonical === 'parent'
           ? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80'
           : 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80',
-      totalStars: role === 'student' ? 10 : 0,
+      totalStars: canonical === 'student' ? 10 : 0,
       enrolledCourseIds: ['course-digital-literacy-1'],
     };
 
-    // Save account to local store
+    // Save account to local store WITHOUT plain-text password
     saveAccount({
       email: normalizedEmail,
-      password: cleanPassword,
       profile: newProfile,
     });
 
@@ -453,16 +781,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    // If teacher, do NOT log in. Must require admin approval!
-    if (isTeacher) {
-      setIsLoading(false);
-      return { success: true, pendingApproval: true };
-    }
-
-    // Students and Parents are logged in immediately
+    // Students and Adult Learners are logged in immediately upon registration
     persistUser(newProfile);
     setIsLoading(false);
-    return { success: true, pendingApproval: false };
+    return { success: true, pendingApproval: false, needsEmailConfirmation };
   };
 
   const approveTeacher = async (emailOrId: string): Promise<boolean> => {
@@ -484,6 +806,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return acc;
       });
       localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(updated));
+
+      // Sync approval status to Supabase PostgreSQL
+      if (isSupabaseConfigured && supabase) {
+        try {
+          await supabase
+            .from('profiles')
+            .update({ approval_status: 'approved' })
+            .or(`id.eq.${emailOrId},email.eq.${emailOrId.toLowerCase()}`);
+        } catch (e) {
+          console.warn('Supabase teacher approval sync notice:', e);
+        }
+      }
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('deaflms_data_updated'));
+      }
       return true;
     } catch {
       return false;
@@ -509,6 +847,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return acc;
       });
       localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(updated));
+
+      // Sync rejection status to Supabase PostgreSQL
+      if (isSupabaseConfigured && supabase) {
+        try {
+          await supabase
+            .from('profiles')
+            .update({ approval_status: 'rejected' })
+            .or(`id.eq.${emailOrId},email.eq.${emailOrId.toLowerCase()}`);
+        } catch (e) {
+          console.warn('Supabase teacher rejection sync notice:', e);
+        }
+      }
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('deaflms_data_updated'));
+      }
       return true;
     } catch {
       return false;
@@ -551,6 +905,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         });
       }
     }
+
+    // Sync onboarding and profile updates to Supabase PostgreSQL cloud in real time
+    if (isSupabaseConfigured && supabase && user?.id) {
+      const payload: any = {};
+      if (updates.displayName !== undefined) payload.display_name = updates.displayName;
+      if (updates.ageSegment !== undefined) payload.age_segment = updates.ageSegment;
+      if (updates.customAge !== undefined) payload.custom_age = updates.customAge;
+      if (updates.educationStage !== undefined) payload.education_stage = updates.educationStage;
+      if (updates.interfaceMode !== undefined) payload.interface_mode = updates.interfaceMode;
+      if (updates.signLanguage !== undefined) payload.sign_language = updates.signLanguage;
+      if (updates.schoolOrOrganization !== undefined) payload.school_organization = updates.schoolOrOrganization;
+      if (updates.gradeLevel !== undefined) payload.grade_level = updates.gradeLevel;
+      if (updates.totalStars !== undefined) payload.total_stars = updates.totalStars;
+      if (updates.avatarUrl !== undefined) payload.avatar_url = updates.avatarUrl;
+      payload.updated_at = new Date().toISOString();
+
+      supabase
+        .from('profiles')
+        .update(payload)
+        .eq('id', user.id)
+        .then(({ error }: any) => {
+          if (error) console.warn('Supabase profile update sync notice:', error.message);
+        })
+        .catch((err: any) => console.warn('Supabase profile update network notice:', err));
+    }
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('deaflms_data_updated'));
+    }
   };
 
   return (
@@ -561,6 +944,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: Boolean(user),
         isLoading,
         login,
+        sendMagicLink,
+        completeMagicLinkLogin,
         signup,
         logout,
         quickLogin,
@@ -568,6 +953,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         approveTeacher,
         rejectTeacher,
         getPendingTeachers,
+        resetPassword,
+        updatePassword,
         demoCredentials: DEMO_CREDENTIALS,
       }}
     >

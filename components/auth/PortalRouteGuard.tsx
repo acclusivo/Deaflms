@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { UserRole } from '@/lib/types';
+import { canonicalRole } from '@/lib/role-utils';
 import {
   ShieldAlert,
   ArrowRight,
@@ -29,11 +30,24 @@ export const PortalRouteGuard: React.FC<PortalRouteGuardProps> = ({
   const pathname = usePathname();
   const { user, isLoading, logout } = useAuth();
 
+  const isAdminPortal = Array.isArray(allowedRole)
+    ? allowedRole.includes('admin')
+    : allowedRole === 'admin' || pathname.startsWith('/admin');
+  const isTeacherPortal = Array.isArray(allowedRole)
+    ? allowedRole.includes('teacher')
+    : allowedRole === 'teacher' || pathname.startsWith('/teacher');
+
+  const targetLoginUrl = isAdminPortal
+    ? `/admin/login?redirect=${encodeURIComponent(pathname)}`
+    : isTeacherPortal
+    ? `/teacher/login?redirect=${encodeURIComponent(pathname)}`
+    : `/login?redirect=${encodeURIComponent(pathname)}`;
+
   useEffect(() => {
     if (!isLoading && !user) {
-      router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
+      router.replace(targetLoginUrl);
     }
-  }, [isLoading, user, pathname, router]);
+  }, [isLoading, user, targetLoginUrl, router]);
 
   // Loading State
   if (isLoading) {
@@ -67,7 +81,7 @@ export const PortalRouteGuard: React.FC<PortalRouteGuardProps> = ({
             </p>
           </div>
           <button
-            onClick={() => router.push(`/login?redirect=${encodeURIComponent(pathname)}`)}
+            onClick={() => router.push(targetLoginUrl)}
             className="w-full py-3.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-black text-xs shadow-md transition interactive-target"
           >
             Go to Sign In
@@ -83,24 +97,25 @@ export const PortalRouteGuard: React.FC<PortalRouteGuardProps> = ({
 
   // Unauthorized / Role Mismatch State (Strict Portal Isolation)
   if (!isRoleAllowed) {
-    const roleLabels: Record<UserRole, { name: string; portal: string; icon: React.ReactNode; color: string; path: string }> = {
+    type CanonicalKey = 'student' | 'parent' | 'teacher' | 'admin';
+    const roleLabels: Record<CanonicalKey, { name: string; portal: string; icon: React.ReactNode; color: string; path: string }> = {
       student: {
-        name: 'Student Learner',
-        portal: 'Student Learner Portal',
+        name: 'Individual Learner',
+        portal: 'Individual Learner Portal',
         icon: <GraduationCap className="w-4 h-4 text-teal-700" />,
         color: 'text-teal-900 bg-teal-50 border-teal-200',
         path: '/student/dashboard',
       },
       parent: {
-        name: 'Parent / Family Supervisor',
-        portal: 'Parent & Learner Portal',
+        name: 'Adult Learner',
+        portal: 'Adult Learner Portal',
         icon: <ShieldCheck className="w-4 h-4 text-teal-700" />,
         color: 'text-indigo-900 bg-indigo-50 border-indigo-200',
         path: '/student/dashboard',
       },
       teacher: {
-        name: 'Facilitator / Educator',
-        portal: 'Facilitator Studio',
+        name: 'Teacher',
+        portal: 'Teacher Facilitator Studio',
         icon: <BookOpen className="w-4 h-4 text-slate-700" />,
         color: 'text-slate-800 bg-slate-100 border-slate-300',
         path: '/teacher/dashboard',
@@ -115,8 +130,8 @@ export const PortalRouteGuard: React.FC<PortalRouteGuardProps> = ({
     };
 
     const primaryRequiredRole: UserRole = Array.isArray(allowedRole) ? allowedRole[0] : allowedRole;
-    const currentRoleInfo = roleLabels[user.role] || roleLabels.student;
-    const requiredRoleInfo = roleLabels[primaryRequiredRole] || roleLabels.student;
+    const currentRoleInfo = roleLabels[canonicalRole(user.role)] || roleLabels.student;
+    const requiredRoleInfo = roleLabels[canonicalRole(primaryRequiredRole)] || roleLabels.student;
 
     return (
       <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-center p-4 selection:bg-rose-500 selection:text-white">
@@ -178,7 +193,7 @@ export const PortalRouteGuard: React.FC<PortalRouteGuardProps> = ({
             <button
               onClick={() => {
                 logout();
-                router.push('/login');
+                router.push(isAdminPortal ? '/admin/login' : isTeacherPortal ? '/teacher/login' : '/login');
               }}
               className="w-full py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition interactive-target flex items-center justify-center gap-2 border border-slate-200"
             >

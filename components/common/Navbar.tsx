@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { UserRole } from '@/lib/types';
+import { canonicalRole } from '@/lib/role-utils';
 import { StarMeter } from './StarMeter';
 import { useAuth } from '@/lib/auth-context';
 import {
@@ -70,22 +71,23 @@ export const Navbar: React.FC<NavbarProps> = ({ currentRole, stars = 24 }) => {
   };
 
   // Portal-specific badge configuration
-  const portalConfig = {
+  const canonRole = canonicalRole(activeRole);
+  const portalConfigs = {
     student: {
       homeHref: '/student/dashboard',
-      badge: 'Learner',
+      badge: 'Individual',
       badgeClass: 'bg-[#E6F4F6] text-[#065A63] border-[#CCEEF1]',
       avatarBg: 'bg-[#1B4EA7] text-white',
     },
     parent: {
       homeHref: '/student/dashboard',
-      badge: 'Parent',
+      badge: 'Adult Learner',
       badgeClass: 'bg-[#EEF2FF] text-[#3847AF] border-[#C7D2FE]',
       avatarBg: 'bg-[#3847AF] text-white',
     },
     teacher: {
       homeHref: '/teacher/dashboard',
-      badge: 'Facilitator',
+      badge: 'Teacher',
       badgeClass: 'bg-slate-100 text-slate-800 border-slate-300',
       avatarBg: 'bg-slate-800 text-white',
     },
@@ -95,7 +97,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentRole, stars = 24 }) => {
       badgeClass: 'bg-amber-50 text-amber-900 border-amber-300',
       avatarBg: 'bg-amber-800 text-white',
     },
-  }[activeRole];
+  };
+  const portalConfig = portalConfigs[canonRole] || portalConfigs.student;
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E5EAF3]">

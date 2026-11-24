@@ -1,0 +1,185 @@
+[
+  {
+    "id": "student-chioma-florence",
+    "email": "chioma.florence@student.deaflms.org",
+    "displayName": "Chioma Florence",
+    "role": "student",
+    "approvalStatus": "approved",
+    "gradeLevel": "Primary 5 / Visual Learner",
+    "ageSegment": "9-12",
+    "schoolOrOrganization": "Abuja Inclusive Academy for the Deaf",
+    "avatarUrl": "https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80",
+    "totalStars": 15,
+    "enrolledCourseIds": [
+      "course-digital-literacy-1",
+      "course-frontend-web-1"
+    ],
+    "createdAt": "2026-11-22T21:58:08.419Z"
+  },
+  {
+    "id": "student-victor-oricha",
+    "email": "victor.oricha@student.deaflms.org",
+    "displayName": "Victor Oricha",
+    "role": "student",
+    "approvalStatus": "approved",
+    "gradeLevel": "Junior Secondary / Visual Learner",
+    "ageSegment": "13-17",
+    "schoolOrOrganization": "Abuja Inclusive Academy for the Deaf",
+    "avatarUrl": "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80",
+    "totalStars": 20,
+    "enrolledCourseIds": [
+      "course-digital-literacy-1",
+      "course-frontend-web-1"
+    ],
+    "createdAt": "2026-11-22T21:58:08.419Z"
+  },
+  {
+    "id": "student-chidinma-okafor",
+    "email": "chidinma.okafor@student.org",
+    "displayName": "Chidinma Okafor",
+    "role": "student",
+    "approvalStatus": "approved",
+    "gradeLevel": "Primary 4 / Visual Learner",
+    "ageSegment": "9-12",
+    "schoolOrOrganization": "Abuja Model Deaf Academy",
+    "avatarUrl": "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80",
+    "totalStars": 10,
+    "enrolledCourseIds": [
+      "course-digital-literacy-1"
+    ],
+    "createdAt": "2026-11-22T21:58:08.419Z"
+  },
+  {
+    "id": "f4df5aee-c281-456a-982d-4b6ddb04d0b7",
+    "email": "blessing.okonkwo@student.deaflms.org",
+    "displayName": "Blessing Okonkwo",
+    "role": "student",
+    "approvalStatus": "approved",
+    "schoolOrOrganization": "Plateau School for the Deaf",
+    "gradeLevel": "Primary 5 / Visual Learner",
+    "ageSegment": "9-12",
+    "avatarUrl": "https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80",
+    "totalStars": 10,
+    "enrolledCourseIds": [
+      "course-digital-literacy-1"
+    ],
+    "createdAt": "2026-11-22T22:51:31.891Z"
+  },
+  {
+    "id": "23305fa2-6e5f-4329-b1b3-368da07491c9",
+    "email": "lizzy@gmail.com",
+    "displayName": "lizzy oricha",
+    "role": "parent",
+    "approvalStatus": "approved",
+    "schoolOrOrganization": "",
+    "ageSegment": "9-12",
+    "avatarUrl": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80",
+    "totalStars": 0,
+    "enrolledCourseIds": [
+      "course-digital-literacy-1"
+    ],
+    "createdAt": "2026-11-24T15:47:31.466Z"
+  },
+  {
+    "id": "99791b9e-6ae2-47c4-917a-6dade79ea872",
+    "email": "test.learner.1795538291661@student.deaflms.org",
+    "displayName": "Test Individual Learner",
+    "role": "student",
+    "approvalStatus": "approved",
+    "gradeLevel": "Primary / Visual Learner",
+    "ageSegment": "9-12",
+    "avatarUrl": "https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80",
+    "totalStars": 10,
+    "enrolledCourseIds": [
+      "course-digital-literacy-1"
+    ],
+    "createdAt": "2026-11-24T16:38:13.843Z"
+  },
+  {
+    "id": "34ccd1e9-b44d-4b80-b7c8-97f7c03ad8eb",
+    "email": "test.adult.1795538293861@deaflms.org",
+    "displayName": "Test Adult Learner",
+    "role": "parent",
+    "approvalStatus": "approved",
+    "ageSegment": "9-12",
+    "avatarUrl": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80",
+    "totalStars": 0,
+    "enrolledCourseIds": [
+      "course-digital-literacy-1"
+    ],
+    "createdAt": "2026-11-24T16:38:14.855Z"
+  },
+  {
+    "id": "75587544-c407-4764-9feb-554c4a803c82",
+    "email": "lizzy@gmail",
+    "displayName": "Lizzy oricha",
+    "role": "parent",
+    "approvalStatus": "approved",
+    "ageSegment": "9-12",
+    "avatarUrl": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80",
+    "totalStars": 0,
+    "enrolledCourseIds": [
+      "course-digital-literacy-1"
+    ],
+    "createdAt": "2026-11-24T17:08:07.603Z"
+  },
+  {
+    "id": "709ecd8a-f7bb-449f-b619-95881cb5c041",
+    "email": "student-1795542002038@example.com",
+    "displayName": "Verified Student",
+    "role": "student",
+    "approvalStatus": "approved",
+    "gradeLevel": "Primary / Visual Learner",
+    "ageSegment": "9-12",
+    "avatarUrl": "https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80",
+    "totalStars": 10,
+    "enrolledCourseIds": [
+      "course-digital-literacy-1"
+    ],
+    "createdAt": "2026-11-24T17:40:04.234Z"
+  },
+  {
+    "id": "9f9fe1d8-3fd8-4d97-942f-454b727cf271",
+    "email": "victororicha10@gmail.com",
+    "displayName": "VICTOR ORICHA",
+    "role": "student",
+    "approvalStatus": "approved",
+    "gradeLevel": "Primary / Visual Learner",
+    "ageSegment": "9-12",
+    "avatarUrl": "https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80",
+    "totalStars": 10,
+    "enrolledCourseIds": [
+      "course-digital-literacy-1"
+    ],
+    "createdAt": "2026-11-24T17:47:02.140Z"
+  },
+  {
+    "id": "d650aca6-b09a-4fd8-ab14-6ca489b8be7f",
+    "email": "amina@gmail.com",
+    "displayName": "Amina musa",
+    "role": "student",
+    "approvalStatus": "approved",
+    "gradeLevel": "Primary / Visual Learner",
+    "ageSegment": "9-12",
+    "avatarUrl": "https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80",
+    "totalStars": 10,
+    "enrolledCourseIds": [
+      "course-digital-literacy-1"
+    ],
+    "createdAt": "2026-11-24T17:49:24.154Z"
+  },
+  {
+    "id": "63b45ab3-b4be-4b57-9ccf-c7e0f834af0b",
+    "email": "kabiru@gmail.com",
+    "displayName": "kabiru musa",
+    "role": "parent",
+    "approvalStatus": "approved",
+    "ageSegment": "9-12",
+    "avatarUrl": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80",
+    "totalStars": 0,
+    "enrolledCourseIds": [
+      "course-digital-literacy-1"
+    ],
+    "createdAt": "2026-11-24T17:50:17.975Z"
+  }
+]
