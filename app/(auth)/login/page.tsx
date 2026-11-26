@@ -4,9 +4,6 @@ import React, { useState, Suspense, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  GraduationCap,
-  Briefcase,
-  ArrowRight,
   Lock,
   Mail,
   AlertCircle,
@@ -14,43 +11,8 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
-import { UserRole } from '@/lib/types';
 import { getDashboardUrlForRole } from '@/lib/role-utils';
-
-type PublicPortalRole = 'individual' | 'adult_learner';
-
-interface RoleOption {
-  key: PublicPortalRole;
-  mappedRole: UserRole;
-  label: string;
-  tagline: string;
-  description: string;
-  icon: React.ComponentType<{ className?: string }>;
-  activeBg: string;
-}
-
-const PUBLIC_ROLES: RoleOption[] = [
-  {
-    key: 'individual',
-    mappedRole: 'student',
-    label: 'Individual',
-    tagline: 'Foundational & Digital Learning',
-    description:
-      'For individual learners who want to access educational content, digital skills, foundational learning, and specialized courses in Nigerian Sign Language.',
-    icon: GraduationCap,
-    activeBg: 'bg-[#1B4EA7] text-white shadow-xs',
-  },
-  {
-    key: 'adult_learner',
-    mappedRole: 'parent',
-    label: 'Adult Learner',
-    tagline: 'Professional Growth & Skills',
-    description:
-      'For adults who want to improve their communication, digital skills, career readiness, and ongoing professional development.',
-    icon: Briefcase,
-    activeBg: 'bg-[#2E3C8B] text-white shadow-xs',
-  },
-];
+import { ChildLearnerVisualHero } from '@/components/auth/ChildLearnerVisualHero';
 
 function LoginForm() {
   const router = useRouter();
@@ -60,7 +22,6 @@ function LoginForm() {
 
   const { login, isLoading } = useAuth();
 
-  const [selectedRoleKey, setSelectedRoleKey] = useState<PublicPortalRole>('individual');
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
@@ -78,13 +39,6 @@ function LoginForm() {
       router.replace('/teacher/login');
     }
   }, [roleParam, router]);
-
-  const activeOption = PUBLIC_ROLES.find((r) => r.key === selectedRoleKey) || PUBLIC_ROLES[0];
-
-  const handleSelectRole = (key: PublicPortalRole) => {
-    setSelectedRoleKey(key);
-    setErrors((prev) => ({ ...prev, form: undefined }));
-  };
 
   const validateEmail = (val: string): string => {
     const trimmed = val.trim();
@@ -153,12 +107,11 @@ function LoginForm() {
     setErrors({});
 
     try {
-      const result = await login(activeOption.mappedRole, email.trim(), password);
+      const result = await login('student', email.trim(), password);
       if (result.success) {
-        const targetPath = redirectPath || getDashboardUrlForRole(result.role || activeOption.mappedRole);
+        const targetPath = redirectPath || getDashboardUrlForRole(result.role || 'student');
         router.push(targetPath);
       } else {
-        // Enforce safe generic error message to prevent account enumeration
         setErrors({
           form:
             result.error && result.error.includes('pending administrator approval')
@@ -177,196 +130,176 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F7FC] flex flex-col justify-between text-[#1F2937]">
-      {/* Header */}
-      <header className="bg-white border-b border-[#E5EAF3]">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between text-[#1F2937]">
+      {/* Top Simple Bar */}
+      <header className="bg-white border-b border-[#E2E8F0]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 interactive-target" aria-label="DeafLMS Home">
-            <span className="text-xl font-black tracking-tight text-[#1F2937]">
+          <Link
+            href="/"
+            className="flex items-center gap-2 interactive-target"
+            aria-label="DeafLMS Home"
+          >
+            <span className="text-xl font-black tracking-tight text-[#00177D]">
               Deaf<span className="text-[#1B4EA7]">LMS</span>
             </span>
           </Link>
 
           <Link
             href="/"
-            className="text-xs font-bold text-[#64748B] hover:text-[#1F2937] transition"
+            className="text-xs font-semibold text-[#64748B] hover:text-[#1F2937] transition"
           >
             ← Back to Home
           </Link>
         </div>
       </header>
 
-      {/* Main Container */}
-      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-10">
-        <div className="max-w-md w-full space-y-6">
-          <div className="text-center space-y-2">
-            <h1 className="text-2xl sm:text-3xl font-black text-[#00177D] tracking-tight">
-              Sign In to DeafLMS
-            </h1>
-            <p className="text-xs text-[#64748B] font-medium max-w-xs mx-auto">
-              Select your learner profile below to access your courses and progress.
-            </p>
+      {/* Main Two-Column Experience */}
+      <main className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8">
+        <div className="w-full max-w-5xl bg-white rounded-2xl border border-[#E2E8F0] shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[560px]">
+          
+          {/* LEFT SIDE: Single Clean Illustration */}
+          <div className="lg:col-span-6 flex flex-col justify-between">
+            <ChildLearnerVisualHero />
           </div>
 
-          <div className="bg-white p-6 sm:p-8 rounded-3xl border border-[#E5EAF3] shadow-xs space-y-5">
-            {errors.form && (
-              <div
-                role="alert"
-                className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-[#B91C1C] text-xs font-bold flex items-start gap-2"
-              >
-                <AlertCircle className="w-4 h-4 text-[#B91C1C] shrink-0 mt-0.5" />
-                <span>{errors.form}</span>
+          {/* RIGHT SIDE: Clean & Focused Sign-In Form */}
+          <div className="lg:col-span-6 p-6 sm:p-10 lg:p-12 flex flex-col justify-center bg-white">
+            <div className="max-w-sm w-full mx-auto space-y-6">
+              
+              {/* Form Title & Short Subtitle */}
+              <div className="space-y-1">
+                <h2 className="text-2xl font-bold text-[#1F2937] tracking-tight">
+                  Welcome back!
+                </h2>
+                <p className="text-sm text-[#64748B]">
+                  Ready to keep learning?
+                </p>
               </div>
-            )}
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-5">
-              {/* Role Selection Tabs — 2 Public Learner Options */}
-              <div className="space-y-2">
+              {/* Error Alert Banner */}
+              {errors.form && (
                 <div
-                  role="tablist"
-                  aria-label="Portal Selection"
-                  className="grid grid-cols-2 gap-2 p-1.5 bg-[#F5F7FC] rounded-2xl border border-[#E5EAF3]"
+                  role="alert"
+                  className="p-3 rounded-xl bg-red-50 border border-red-200 text-[#B91C1C] text-xs font-medium flex items-start gap-2"
                 >
-                  {PUBLIC_ROLES.map((roleOpt) => {
-                    const isSelected = selectedRoleKey === roleOpt.key;
-                    const IconComponent = roleOpt.icon;
-
-                    return (
-                      <button
-                        key={roleOpt.key}
-                        type="button"
-                        role="tab"
-                        aria-selected={isSelected}
-                        onClick={() => handleSelectRole(roleOpt.key)}
-                        className={`min-h-[52px] py-2.5 px-3 text-xs font-black rounded-xl transition flex flex-col items-center justify-center gap-1 text-center interactive-target cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1B4EA7] ${
-                          isSelected ? roleOpt.activeBg : 'text-[#64748B] hover:text-[#1F2937] hover:bg-white/60'
-                        }`}
-                      >
-                        <IconComponent className="w-4 h-4 shrink-0" />
-                        <span className="leading-tight">{roleOpt.label}</span>
-                      </button>
-                    );
-                  })}
+                  <AlertCircle className="w-4 h-4 text-[#B91C1C] shrink-0 mt-0.5" />
+                  <span>{errors.form}</span>
                 </div>
-              </div>
+              )}
 
-              {/* Email Input */}
-              <div className="space-y-1.5">
-                <label htmlFor="login-email" className="text-xs font-bold text-[#1F2937]">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5 pointer-events-none" />
-                  <input
-                    ref={emailRef}
-                    id="login-email"
-                    name="email"
-                    type="email"
-                    required
-                    value={email}
-                    onChange={handleEmailChange}
-                    onBlur={handleEmailBlur}
-                    aria-invalid={Boolean(errors.email)}
-                    aria-describedby={errors.email ? 'login-email-error' : undefined}
-                    placeholder="name@example.com"
-                    autoComplete="email"
-                    className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm text-[#1F2937] transition min-h-[44px] focus:outline-none focus:ring-2 ${
-                      errors.email
-                        ? 'border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-red-200'
-                        : 'border-[#E5EAF3] focus:border-[#1B4EA7] focus:ring-[#1B4EA7]/20'
-                    }`}
-                  />
-                </div>
-                {errors.email && (
-                  <div
-                    id="login-email-error"
-                    role="alert"
-                    className="flex items-center gap-1.5 text-xs font-bold text-[#B91C1C] mt-1"
-                  >
-                    <AlertCircle className="w-4 h-4 shrink-0 text-[#B91C1C]" />
-                    <span>{errors.email}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Password Input */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="login-password" className="text-xs font-bold text-[#1F2937]">
-                    Password
+              <form onSubmit={handleSubmit} noValidate className="space-y-4">
+                {/* Email Address */}
+                <div className="space-y-1">
+                  <label htmlFor="login-email" className="text-xs font-semibold text-[#334155]">
+                    Email Address
                   </label>
-                  <Link
-                    href="/forgot-password"
-                    className="text-xs font-bold text-[#1B4EA7] hover:underline focus:outline-none focus:ring-1 focus:ring-[#1B4EA7] rounded px-1"
-                  >
-                    Forgot password?
-                  </Link>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-3 pointer-events-none" />
+                    <input
+                      ref={emailRef}
+                      id="login-email"
+                      name="email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={handleEmailChange}
+                      onBlur={handleEmailBlur}
+                      aria-invalid={Boolean(errors.email)}
+                      aria-describedby={errors.email ? 'login-email-error' : undefined}
+                      placeholder="name@example.com"
+                      autoComplete="email"
+                      className={`w-full pl-10 pr-3 py-2.5 rounded-xl border text-sm text-[#1F2937] transition min-h-[44px] focus:outline-none focus:ring-2 ${
+                        errors.email
+                          ? 'border-red-400 bg-red-50/20 focus:border-red-500 focus:ring-red-100'
+                          : 'border-[#CBD5E1] focus:border-[#1B4EA7] focus:ring-[#1B4EA7]/15 bg-white'
+                      }`}
+                    />
+                  </div>
+                  {errors.email && (
+                    <p id="login-email-error" role="alert" className="text-xs text-[#B91C1C] mt-0.5">
+                      {errors.email}
+                    </p>
+                  )}
                 </div>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5 pointer-events-none" />
-                  <input
-                    ref={passwordRef}
-                    id="login-password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    value={password}
-                    onChange={handlePasswordChange}
-                    onBlur={handlePasswordBlur}
-                    aria-invalid={Boolean(errors.password)}
-                    aria-describedby={errors.password ? 'login-password-error' : undefined}
-                    placeholder="••••••••"
-                    autoComplete="current-password"
-                    className={`w-full pl-10 pr-11 py-2.5 rounded-xl border text-sm text-[#1F2937] transition min-h-[44px] focus:outline-none focus:ring-2 ${
-                      errors.password
-                        ? 'border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-red-200'
-                        : 'border-[#E5EAF3] focus:border-[#1B4EA7] focus:ring-[#1B4EA7]/20'
-                    }`}
-                  />
+
+                {/* Password */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="login-password" className="text-xs font-semibold text-[#334155]">
+                      Password
+                    </label>
+                    <Link
+                      href="/forgot-password"
+                      className="text-xs font-medium text-[#1B4EA7] hover:underline"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-3 pointer-events-none" />
+                    <input
+                      ref={passwordRef}
+                      id="login-password"
+                      name="password"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      value={password}
+                      onChange={handlePasswordChange}
+                      onBlur={handlePasswordBlur}
+                      aria-invalid={Boolean(errors.password)}
+                      aria-describedby={errors.password ? 'login-password-error' : undefined}
+                      placeholder="••••••••"
+                      autoComplete="current-password"
+                      className={`w-full pl-10 pr-10 py-2.5 rounded-xl border text-sm text-[#1F2937] transition min-h-[44px] focus:outline-none focus:ring-2 ${
+                        errors.password
+                          ? 'border-red-400 bg-red-50/20 focus:border-red-500 focus:ring-red-100'
+                          : 'border-[#CBD5E1] focus:border-[#1B4EA7] focus:ring-[#1B4EA7]/15 bg-white'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-2.5 text-[#94A3B8] hover:text-[#1F2937] p-1 interactive-target"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {errors.password && (
+                    <p id="login-password-error" role="alert" className="text-xs text-[#B91C1C] mt-0.5">
+                      {errors.password}
+                    </p>
+                  )}
+                </div>
+
+                {/* Action Button: "Sign In" */}
+                <div className="pt-2">
                   <button
-                    type="button"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-3 text-[#64748B] hover:text-[#1F2937] focus:outline-none p-1"
+                    type="submit"
+                    disabled={submitting || isLoading}
+                    className="w-full py-3.5 px-4 rounded-xl bg-[#1B4EA7] hover:bg-[#00177D] text-white font-bold text-base transition shadow-sm flex items-center justify-center gap-2 interactive-target disabled:opacity-50 min-h-[44px] cursor-pointer"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {submitting ? 'Signing In...' : 'Sign In'}
                   </button>
                 </div>
-                {errors.password && (
-                  <div
-                    id="login-password-error"
-                    role="alert"
-                    className="flex items-center gap-1.5 text-xs font-bold text-[#B91C1C] mt-1"
-                  >
-                    <AlertCircle className="w-4 h-4 shrink-0 text-[#B91C1C]" />
-                    <span>{errors.password}</span>
-                  </div>
-                )}
+              </form>
+
+              {/* Small link to sign-up */}
+              <div className="text-center text-xs text-[#64748B] pt-2">
+                New to DeafLMS?{' '}
+                <Link href="/signup" className="font-semibold text-[#1B4EA7] hover:underline">
+                  Create an account
+                </Link>
               </div>
 
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={submitting || isLoading}
-                className="w-full py-3.5 px-4 rounded-xl bg-[#1B4EA7] hover:bg-[#00177D] text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2 interactive-target disabled:opacity-50 min-h-[44px] cursor-pointer"
-              >
-                <span>{submitting ? 'Signing In...' : `Sign In as ${activeOption.label}`}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-
-            <div className="pt-2 text-center text-xs text-[#64748B] font-medium border-t border-[#E5EAF3]">
-              Don&apos;t have an account yet?{' '}
-              <Link href="/signup" className="font-bold text-[#1B4EA7] underline hover:text-[#00177D]">
-                Register here
-              </Link>
             </div>
           </div>
         </div>
       </main>
 
-      <footer className="py-6 text-center text-xs text-[#64748B]">
-        DeafLMS by Acclusivo • Accessible Learning Platform
+      {/* Footer */}
+      <footer className="py-4 text-center text-xs text-[#94A3B8]">
+        DeafLMS by Acclusivo
       </footer>
     </div>
   );
@@ -376,10 +309,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-          <div className="p-8 bg-white rounded-3xl border border-slate-200 shadow-sm text-center">
-            <span className="text-xs font-bold text-slate-500">Loading Secure Portal Login...</span>
-          </div>
+        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+          <p className="text-xs font-semibold text-[#64748B]">Loading...</p>
         </div>
       }
     >
