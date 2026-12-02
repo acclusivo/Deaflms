@@ -103,7 +103,7 @@ const FAQS = [
   },
   {
     q: 'How do I pay to unlock Lesson 2 and above?',
-    a: 'Payments are paused. Visit the Founding 50 campaign page for the current free Module 1 offer. Create an account immediately; no invitation is needed.',
+    a: 'Payments are paused. Create an account and start Frontend Web Development Module 1. All seven lessons are free through 31 December 2026.',
   },
   {
     q: 'Which sign language is used?',
@@ -145,11 +145,11 @@ export default function LandingPage() {
                     Learn tech in Sign Language.
                   </h1>
                   <p className="text-base text-[#1F2937] leading-relaxed max-w-lg">
-                    Learn with sign language video and in-browser coding practice. Explore the Founding 50 offer for Frontend Web Development Module 1.
+                    Learn Frontend Web Development with sign language videos and in-browser coding practice. Create your account and start Module 1.
                   </p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2"><Link href="/founding-50" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#00177D] px-6 py-3.5 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2">Register your interest</Link>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2"><Link href="/signup?course=course-frontend-web-1" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#00177D] px-6 py-3.5 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2">Register your interest</Link>
                   <button
                     onClick={scrollToCourses}
                     className="px-6 py-3.5 rounded-xl bg-[#1B4EA7] hover:bg-[#00177D] text-white font-bold text-sm transition flex items-center justify-center gap-2 shadow-sm cursor-pointer"
@@ -398,7 +398,7 @@ export default function LandingPage() {
               Simple, transparent pricing.
             </h2>
             <p className="text-xs sm:text-sm text-[#64748B]">
-              Explore the Founding 50 campaign for current Module 1 access. Payment collection is paused.
+              Register and start all seven Module 1 lessons free through 31 December 2026. No payment required.
             </p>
           </div>
 
@@ -443,8 +443,8 @@ export default function LandingPage() {
                 <span className="text-[11px] font-bold text-[#F4B942] uppercase tracking-wider">Module 1 Launch</span>
                 <div className="space-y-1">
                   <h3 className="text-xl font-bold text-white">Frontend Web Dev</h3>
-                  <div className="text-3xl font-black text-white">Founding 50</div>
-                  <p className="text-xs text-[#ABB8D7]">Payments paused · See the current free offer</p>
+                  <div className="text-3xl font-black text-white">Seven free lessons</div>
+                  <p className="text-xs text-[#ABB8D7]">Payments paused · Free through 31 December 2026</p>
                 </div>
 
                 <ul className="space-y-2 text-xs text-sky-100 pt-2 border-t border-[#1B4EA7]">
@@ -464,7 +464,7 @@ export default function LandingPage() {
               </div>
 
               <Link
-                href="/founding-50"
+                href="/signup?course=course-frontend-web-1"
                 className="w-full py-2.5 rounded-xl bg-white hover:bg-[#F5F7FC] text-[#00177D] font-bold text-xs transition text-center shadow-xs"
               >
                 Register your interest

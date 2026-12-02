@@ -17,7 +17,8 @@ import { ChildLearnerVisualHero } from '@/components/auth/ChildLearnerVisualHero
 
 function SignUpContent() {
   const router = useRouter();
-  const campaign = useSearchParams().get('campaign') === 'founding-50';
+  const params = useSearchParams();
+  const campaign = params.get('course') === 'course-frontend-web-1' || params.get('campaign') === 'founding-50';
   const { signup, isLoading } = useAuth();
 
   const [displayName, setDisplayName] = useState<string>('');
@@ -212,7 +213,7 @@ function SignUpContent() {
         if (result.needsEmailConfirmation) {
           setEmailConfirmationRequired(true);
         } else {
-          router.push('/onboarding');
+          router.push(campaign ? '/student/lessons/lesson-frontend-1' : '/onboarding');
         }
       } else {
         const errorText = result.error || 'Registration could not be completed. Please try again.';
