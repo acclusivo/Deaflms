@@ -94,7 +94,7 @@ export async function getCourses(): Promise<Course[]> {
 
 // Only the reviewed, available Module 1 is open to learners during this launch.
 export async function getLearnerCourses(): Promise<Course[]> {
-  return (await getCourses()).filter(c => c.id === 'course-frontend-web-1' && c.isPublished);
+  return (await getCourses()).filter(c => c.id === 'course-frontend-web-1' && c.isPublished).map(c => ({...c, lessonsCount: 7, modulesCount: 1, description: 'Module 1: seven introductory HTML and web development lessons in Nigerian Sign Language, with visual explanations and coding practice.'}));
 }
 
 export async function getLearnerCourseById(id: string): Promise<Course | null> {

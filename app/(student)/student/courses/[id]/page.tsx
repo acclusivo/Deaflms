@@ -140,7 +140,7 @@ export default function CourseDetailPage() {
             <div className="flex items-center gap-2.5">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
               <span className="font-bold text-slate-800">
-                {!course.isFreeTier && (course.priceNgn || 0) > 0 ? (
+                {course.id === 'course-frontend-web-1' && isFreeLaunchActive() ? (<strong>All seven lessons free through 31 December 2026</strong>) : !course.isFreeTier && (course.priceNgn || 0) > 0 ? (
                   <>Your Status: <strong className="text-emerald-700">Enrolment Active • Full Course Unlocked</strong></>
                 ) : (
                   <>Your Status: <strong>Free Module 1 access</strong></>
