@@ -1,8 +1,9 @@
 'use client';
 
+import { isFreeLaunchActive } from '@/lib/early-access-policy';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { getCourses, getStudentProgress, getUserEnrollments } from '@/lib/api';
+import { getLearnerCourses, getStudentProgress, getUserEnrollments } from '@/lib/api';
 import { Course, StudentProgress, CourseEnrollment } from '@/lib/types';
 import { useAuth } from '@/lib/auth-context';
 import {
@@ -25,7 +26,7 @@ export default function MyCoursesPage() {
     async function loadData() {
       try {
         const [allCourses, allProgress] = await Promise.all([
-          getCourses(),
+          getLearnerCourses(),
           getStudentProgress(),
         ]);
         setCourses(allCourses);
@@ -87,7 +88,7 @@ export default function MyCoursesPage() {
       ) : courses.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {courses.map((course) => {
-            const isEnrolled = enrolledIds.has(course.id) || course.isFreeTier;
+            const isEnrolled = enrolledIds.has(course.id) || course.isFreeTier || (Boolean(user) && course.id === 'course-frontend-web-1' && isFreeLaunchActive());
             const targetRoute = getLessonRoute(course.id);
 
             return (
@@ -107,7 +108,7 @@ export default function MyCoursesPage() {
                       {course.gradeLevel}
                     </div>
                     <div className="absolute bottom-3 right-3 px-2 py-0.5 rounded-md bg-black/75 text-white text-[10px] font-bold">
-                      {course.isFreeTier ? 'Free' : `₦${course.priceNgn?.toLocaleString()}`}
+                      {(course.isFreeTier || (course.id === 'course-frontend-web-1' && isFreeLaunchActive())) ? 'Free this month' : `₦${course.priceNgn?.toLocaleString()}`}
                     </div>
                   </div>
 

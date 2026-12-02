@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { getCourses, getStudentProgress } from '@/lib/api';
+import { getLearnerCourses, getStudentProgress } from '@/lib/api';
 import { Course, StudentProgress } from '@/lib/types';
 import { useAuth } from '@/lib/auth-context';
 import {
@@ -27,7 +27,7 @@ export default function StudentAnalyticsPage() {
     async function loadData() {
       try {
         const [allCourses, allProgress] = await Promise.all([
-          getCourses(),
+          getLearnerCourses(),
           getStudentProgress(),
         ]);
         setCourses(allCourses);

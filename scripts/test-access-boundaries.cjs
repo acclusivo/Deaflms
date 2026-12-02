@@ -39,3 +39,5 @@ test('activity route validates frontend lesson ids before calling rpc',async()=>
   assert.equal(good.status,200);
   assert.deepEqual(called,{fn:'record_learner_activity',args:{lesson_key:'lesson-frontend-1',event_kind:'completed'}});
 });
+
+test('signed-in free-month learner can open all seven lessons without paid enrolment',()=>{const plans=load('lib/plans.ts',{'./early-access-policy':{isFreeLaunchActive:()=>true}});for(let n=1;n<=7;n++)assert.equal(plans.checkLessonAccess({id:'learner',enrolledCourseIds:[]},'lesson-frontend-'+n,'course-frontend-web-1').allowed,true);});

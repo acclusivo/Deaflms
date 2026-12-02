@@ -1,10 +1,11 @@
 'use client';
 
+import { isFreeLaunchActive } from '@/lib/early-access-policy';
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import { getCourseById, getLessonsByCourseId } from '@/lib/api';
+import { getLearnerCourseById, getLessonsByCourseId } from '@/lib/api';
 import { Course, Lesson } from '@/lib/types';
 import { checkLessonAccess } from '@/lib/plans';
 import {
@@ -33,7 +34,7 @@ export default function CourseDetailPage() {
       if (!courseId) return;
       try {
         const [cData, lData] = await Promise.all([
-          getCourseById(courseId),
+          getLearnerCourseById(courseId),
           getLessonsByCourseId(courseId),
         ]);
         setCourse(cData);
@@ -69,7 +70,7 @@ export default function CourseDetailPage() {
     );
   }
 
-  const isEnrolled = course.isFreeTier || (user?.enrolledCourseIds && user.enrolledCourseIds.includes(course.id));
+  const isEnrolled = (Boolean(user) && course.id === 'course-frontend-web-1' && isFreeLaunchActive()) || course.isFreeTier || (user?.enrolledCourseIds && user.enrolledCourseIds.includes(course.id));
 
   return (
     <div className="w-full">
@@ -142,7 +143,7 @@ export default function CourseDetailPage() {
                 {!course.isFreeTier && (course.priceNgn || 0) > 0 ? (
                   <>Your Status: <strong className="text-emerald-700">Enrolment Active • Full Course Unlocked</strong></>
                 ) : (
-                  <>Your Status: <strong>Basic 1 • 100% Free Tier Included</strong></>
+                  <>Your Status: <strong>Free Module 1 access</strong></>
                 )}
               </span>
             </div>

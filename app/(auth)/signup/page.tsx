@@ -213,7 +213,7 @@ function SignUpContent() {
         if (result.needsEmailConfirmation) {
           setEmailConfirmationRequired(true);
         } else {
-          router.push(campaign ? '/student/lessons/lesson-frontend-1' : '/onboarding');
+          router.push('/student/courses/course-frontend-web-1');
         }
       } else {
         const errorText = result.error || 'Registration could not be completed. Please try again.';

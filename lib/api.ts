@@ -92,6 +92,15 @@ export async function getCourses(): Promise<Course[]> {
   return inMemoryCourses;
 }
 
+// Only the reviewed, available Module 1 is open to learners during this launch.
+export async function getLearnerCourses(): Promise<Course[]> {
+  return (await getCourses()).filter(c => c.id === 'course-frontend-web-1' && c.isPublished);
+}
+
+export async function getLearnerCourseById(id: string): Promise<Course | null> {
+  return (await getLearnerCourses()).find(c => c.id === id) || null;
+}
+
 export async function getCourseById(id: string): Promise<Course | null> {
   // 1. Try Supabase PostgreSQL (Live Database)
   if (isSupabaseConfigured && supabase) {
@@ -189,7 +198,7 @@ export async function getLessonsByCourseId(courseId: string): Promise<Lesson[]> 
   }
 
   // 3. Fallback: return baseline lessons
-  return Object.values(MOCK_LESSONS).slice(0, 5);
+  return [];
 }
 
 export async function getWorksheetById(id: string): Promise<Worksheet | null> {

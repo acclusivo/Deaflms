@@ -120,7 +120,7 @@ export default function LandingPage() {
     coursesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const filteredCourses = COURSES.filter((c) => {
+  const filteredCourses = COURSES.filter(c => c.id === 'course-frontend-web-1').filter((c) => {
     if (selectedFilter === 'all') return true;
     return c.ageSegment === selectedFilter;
   });

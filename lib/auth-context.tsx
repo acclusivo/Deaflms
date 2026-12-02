@@ -341,7 +341,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 ? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80'
                 : 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80'),
             totalStars: profileRow?.total_stars !== undefined ? profileRow.total_stars : (localMatch?.profile.totalStars || 0),
-            enrolledCourseIds: ['course-digital-literacy-1'],
+            enrolledCourseIds: [],
           };
 
           // If no profile row existed yet in public.profiles, create it now!
@@ -597,6 +597,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             needsEmailConfirmation = true;
           }
 
+          if (authData.session) {
+            const established = await fetch('/api/auth/session', {method:'POST', headers:{Authorization:'Bearer '+authData.session.access_token}});
+            if (!established.ok) { setIsLoading(false); return {success:false,error:'Account created, but sign-in could not be established. Please sign in.'}; }
+          }
           // Direct client sync to public.profiles ensuring database persistence
           try {
             await supabase.from('profiles').upsert([
@@ -637,7 +641,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ? 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80'
           : 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80',
       totalStars: canonical === 'student' ? 10 : 0,
-      enrolledCourseIds: ['course-digital-literacy-1'],
+      enrolledCourseIds: [],
     };
 
     // Save account to local store WITHOUT plain-text password
