@@ -103,7 +103,7 @@ const FAQS = [
   },
   {
     q: 'How do I pay to unlock Lesson 2 and above?',
-    a: 'You can pay the one-time ₦5,000 fee via Selar (cards, USSD, Apple Pay) or direct bank transfer to our Zenith Bank account. Access unlocks immediately upon confirmation.',
+    a: 'Payments are paused. Visit the Founding 50 campaign page for the current free Module 1 offer. Create an account immediately; no invitation is needed.',
   },
   {
     q: 'Which sign language is used?',
@@ -145,11 +145,11 @@ export default function LandingPage() {
                     Learn tech in Sign Language.
                   </h1>
                   <p className="text-base text-[#1F2937] leading-relaxed max-w-lg">
-                    Video lessons taught by native Deaf experienced trainers with live in-browser coding practice. Start Lesson 1 free on any course.
+                    Learn with sign language video and in-browser coding practice. Explore the Founding 50 offer for Frontend Web Development Module 1.
                   </p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2"><Link href="/founding-50" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#00177D] px-6 py-3.5 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2">Register your interest</Link>
                   <button
                     onClick={scrollToCourses}
                     className="px-6 py-3.5 rounded-xl bg-[#1B4EA7] hover:bg-[#00177D] text-white font-bold text-sm transition flex items-center justify-center gap-2 shadow-sm cursor-pointer"
@@ -398,7 +398,7 @@ export default function LandingPage() {
               Simple, transparent pricing.
             </h2>
             <p className="text-xs sm:text-sm text-[#64748B]">
-              Start with Lesson 1 for free. Pay once when you are ready to continue.
+              Explore the Founding 50 campaign for current Module 1 access. Payment collection is paused.
             </p>
           </div>
 
@@ -437,14 +437,14 @@ export default function LandingPage() {
               </button>
             </div>
 
-            {/* Paid Full Course Pass */}
+            {/* Paid Module 1 Launch */}
             <div className="p-6 rounded-2xl bg-[#00177D] text-white border border-[#1B4EA7] shadow-md space-y-5 flex flex-col justify-between">
               <div className="space-y-3">
-                <span className="text-[11px] font-bold text-[#F4B942] uppercase tracking-wider">Full Course Pass</span>
+                <span className="text-[11px] font-bold text-[#F4B942] uppercase tracking-wider">Module 1 Launch</span>
                 <div className="space-y-1">
                   <h3 className="text-xl font-bold text-white">Frontend Web Dev</h3>
-                  <div className="text-3xl font-black text-white">₦5,000</div>
-                  <p className="text-xs text-[#ABB8D7]">One-time payment • Lifetime access</p>
+                  <div className="text-3xl font-black text-white">Founding 50</div>
+                  <p className="text-xs text-[#ABB8D7]">Payments paused · See the current free offer</p>
                 </div>
 
                 <ul className="space-y-2 text-xs text-sky-100 pt-2 border-t border-[#1B4EA7]">
@@ -464,10 +464,10 @@ export default function LandingPage() {
               </div>
 
               <Link
-                href="/signup?course=course-frontend-web-1&track=18+"
+                href="/founding-50"
                 className="w-full py-2.5 rounded-xl bg-white hover:bg-[#F5F7FC] text-[#00177D] font-bold text-xs transition text-center shadow-xs"
               >
-                Enroll in Track
+                Register your interest
               </Link>
             </div>
 

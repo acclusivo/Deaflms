@@ -66,7 +66,7 @@ export const COURSE_BY_ID_QUERY = groq`
         isFreeBasic1,
         orderIndex,
         durationMinutes,
-        muxPlaybackId,
+
         description
       }
     }

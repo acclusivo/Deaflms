@@ -15,6 +15,7 @@ export default function PrivacyPolicyPage() {
       <Navbar />
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
+        <section className="rounded-2xl border border-slate-300 bg-white p-6 space-y-3" aria-labelledby="learning-data-heading"><h2 id="learning-data-heading" className="text-xl font-bold">Learning activity and feedback</h2><p>For signed-in learners, we record Module 1 lesson opens, learner-reported completions and dates to understand participation and improve learning. Optional feedback records ratings about registration, navigation and lesson clarity.</p><p>Administrators can review participation totals. Investor exports contain aggregate statistics, not your name, contact details, account identifier or a public testimonial. Feedback averages are withheld for groups smaller than five responses. Learning records are linked to your account and deleted when that account is deleted.</p></section>
         {/* Header Title */}
         <div className="space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-black uppercase tracking-wider">

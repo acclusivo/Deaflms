@@ -1,0 +1,4 @@
+import {NextRequest,NextResponse} from 'next/server';
+import {requestAuth} from '@/lib/server/request-auth';
+const fields=['registration','navigation','sign_understanding','comprehension','visual_quality','satisfaction'];
+export async function POST(req:NextRequest){try{const {db,user}=await requestAuth(req);const b=await req.json();if(!['intro','module'].includes(b.milestone)||!fields.every(k=>Number.isInteger(b[k])&&b[k]>=1&&b[k]<=5))return NextResponse.json({error:'Choose a rating for each question'},{status:400});const row=Object.fromEntries(fields.map(k=>[k,b[k]]));const {error}=await db.from('learner_feedback').insert({...row,user_id:user.id,milestone:b.milestone});if(error)return NextResponse.json({error:error.code==='23505'?'Feedback already received for this milestone.':'Complete this milestone first, or try again later.'},{status:409});return NextResponse.json({saved:true});}catch{return NextResponse.json({error:'Sign-in required'},{status:401});}}

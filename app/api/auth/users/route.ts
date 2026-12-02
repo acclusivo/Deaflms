@@ -1,11 +1,19 @@
+import { NextRequest } from 'next/server';
+import { requestAuth } from '@/lib/server/request-auth';
 import { NextResponse } from 'next/server';
 import { getServerStoredUsers, StoredUserAccount } from '@/lib/server/user-store';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase/client';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const {db,user}=await requestAuth(req);
+    const {data:profile}=await db.from('profiles').select('role,approval_status').eq('id',user.id).single();
+    if(profile?.role!=='admin'||profile?.approval_status!=='approved')return NextResponse.json({error:'Forbidden'},{status:403});
+
+    const supabase = db;
+    const isSupabaseConfigured = true;
     const userMap = new Map<string, any>();
 
     // 1. Load baseline server stored users (demo/fallback accounts)

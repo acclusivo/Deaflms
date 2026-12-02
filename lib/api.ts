@@ -1,3 +1,4 @@
+import { isFreeLaunchActive } from './early-access-policy';
 import {
   Course,
   Lesson,
@@ -143,26 +144,12 @@ export async function getCourseById(id: string): Promise<Course | null> {
 }
 
 export async function getLessonById(id: string): Promise<Lesson | null> {
-  // 1. Try Sanity CMS
-  try {
-    const sanityLesson = await fetchLessonById(id);
-    if (sanityLesson) return sanityLesson as Lesson;
-  } catch (e) {
-    console.warn('Sanity lesson query error, checking fallbacks:', e);
-  }
+  const {data} = await supabase?.auth.getSession() || {data:null};
+  const token = data?.session?.access_token;
+  const response = await fetch('/api/lessons/'+encodeURIComponent(id), {headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store'});
+  if(!response.ok) return null;
+  return (await response.json()).lesson;
 
-  // 2. Try Supabase PostgreSQL
-  if (isSupabaseConfigured && supabase) {
-    try {
-      const { data, error } = await supabase.from('lessons').select('*').eq('id', id).single();
-      if (!error && data) return data as Lesson;
-    } catch (e) {
-      console.warn('Supabase lesson query failed, falling back to mock:', e);
-    }
-  }
-
-  // 3. Resilient in-memory verified baseline
-  return MOCK_LESSONS[id] || null;
 }
 
 /**
@@ -195,20 +182,6 @@ export function updateLessonInMemory(lessonUpdates: Partial<Lesson> & { id: stri
 }
 
 export async function getLessonsByCourseId(courseId: string): Promise<Lesson[]> {
-  // 1. Try Supabase PostgreSQL if configured
-  if (isSupabaseConfigured && supabase) {
-    try {
-      const { data, error } = await supabase
-        .from('lessons')
-        .select('*')
-        .eq('course_id', courseId)
-        .order('order_index');
-      if (!error && data && data.length > 0) return data as Lesson[];
-    } catch (e) {
-      console.warn('Supabase lessons query failed, falling back to mock:', e);
-    }
-  }
-
   // 2. Query in-memory verified baseline
   const matched = Object.values(MOCK_LESSONS).filter((l) => l.courseId === courseId);
   if (matched.length > 0) {
@@ -400,7 +373,11 @@ export async function getAllUsers(): Promise<UserProfile[]> {
   // 1. Try Server-Side Shared User Store (/api/auth/users)
   if (typeof window !== 'undefined') {
     try {
-      const res = await fetch('/api/auth/users');
+      const { data: sessionData } = (await supabase?.auth.getSession()) || { data: null };
+      const token = sessionData?.session?.access_token;
+      const res = await fetch('/api/auth/users', {
+        headers: token ? { Authorization: 'Bearer ' + token } : {},
+      });
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.users)) {
@@ -969,54 +946,13 @@ export async function submitManualPaymentProof(params: {
   transferDate: string;
   proofUrl?: string;
 }): Promise<PaymentRecord> {
-  const newPayment: PaymentRecord = {
-    id: `pay-${Date.now()}`,
-    userId: params.userId,
-    userEmail: params.userEmail,
-    userName: params.userName,
-    courseId: params.courseId,
-    courseTitle: params.courseTitle,
-    amountNgn: params.amountNgn,
-    method: 'manual_bank_transfer',
-    reference: params.reference,
-    status: 'pending',
-    bankName: params.bankName,
-    senderName: params.senderName,
-    transferDate: params.transferDate,
-    proofUrl: params.proofUrl,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
-
-  const current = getStoredPayments();
-  const updated = [newPayment, ...current];
-  saveStoredPayments(updated);
-
-  if (isSupabaseConfigured && supabase) {
-    try {
-      const profileUuid = await resolveProfileUuid(params.userId, params.userEmail);
-      await supabase.from('payments').insert([{
-        id: newPayment.id,
-        user_id: profileUuid,
-        user_email: params.userEmail,
-        user_name: params.userName,
-        course_id: params.courseId,
-        course_title: params.courseTitle,
-        amount_ngn: params.amountNgn,
-        method: 'manual_bank_transfer',
-        reference: params.reference,
-        status: 'pending',
-        bank_name: params.bankName,
-        sender_name: params.senderName,
-        transfer_date: params.transferDate,
-        proof_url: params.proofUrl,
-      }]);
-    } catch (e) {
-      console.warn('Supabase manual payment insert failed, saved to local cache:', e);
-    }
-  }
-
-  return newPayment;
+  const {data}=await supabase?.auth.getSession() || {data:null};
+  if(!data?.session)throw new Error('Verified sign-in required');
+  const response=await fetch('/api/billing/manual/submit',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify(params)});
+  const result=await response.json();if(!response.ok)throw new Error(result.error);
+  const {data:row,error}=await supabase.from('payments').select('*').eq('id',result.payment.id).single();
+  if(error)throw new Error('Transfer submitted, but its record could not be loaded. Do not submit again.');
+  return mapPaymentRecord(row);
 }
 
 /**
@@ -1033,81 +969,7 @@ export async function processSelarInstantPayment(params: {
   selarTransactionId: string;
   reference: string;
 }): Promise<{ payment: PaymentRecord; enrollment: CourseEnrollment }> {
-  const now = new Date().toISOString();
-  const paymentId = `pay-selar-${Date.now()}`;
-  const enrollmentId = `enr-selar-${Date.now()}`;
-
-  const payment: PaymentRecord = {
-    id: paymentId,
-    userId: params.userId,
-    userEmail: params.userEmail,
-    userName: params.userName,
-    courseId: params.courseId,
-    courseTitle: params.courseTitle,
-    amountNgn: params.amountNgn,
-    method: 'selar_instant',
-    reference: params.reference,
-    status: 'confirmed',
-    selarTransactionId: params.selarTransactionId,
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  const enrollment: CourseEnrollment = {
-    id: enrollmentId,
-    userId: params.userId,
-    courseId: params.courseId,
-    courseTitle: params.courseTitle,
-    enrolledAt: now,
-    status: 'active',
-    paymentId: payment.id,
-    activatedVia: 'selar_instant',
-  };
-
-  const payments = [payment, ...getStoredPayments().filter(p => p.reference !== params.reference)];
-  saveStoredPayments(payments);
-
-  const enrollments = [enrollment, ...getStoredEnrollments().filter(e => !(e.userId === params.userId && e.courseId === params.courseId))];
-  saveStoredEnrollments(enrollments);
-
-  if (isSupabaseConfigured && supabase) {
-    try {
-      const profileUuid = await resolveProfileUuid(params.userId, params.userEmail);
-
-      // 1. Insert into Supabase payments table
-      await supabase.from('payments').insert([{
-        id: payment.id,
-        user_id: profileUuid,
-        user_email: params.userEmail,
-        user_name: params.userName,
-        course_id: params.courseId,
-        course_title: params.courseTitle,
-        amount_ngn: params.amountNgn,
-        method: 'selar_instant',
-        reference: params.reference,
-        status: 'confirmed',
-        selar_transaction_id: params.selarTransactionId,
-        created_at: now,
-        updated_at: now,
-      }]);
-
-      // 2. Insert into Supabase course_enrollments table
-      await supabase.from('course_enrollments').insert([{
-        id: enrollment.id,
-        user_id: profileUuid,
-        course_id: params.courseId,
-        course_title: params.courseTitle,
-        status: 'active',
-        payment_id: payment.id,
-        activated_via: 'selar_instant',
-        enrolled_at: now,
-      }]);
-    } catch (e) {
-      console.warn('Supabase Selar transaction insert failed, saved to local cache:', e);
-    }
-  }
-
-  return { payment, enrollment };
+  throw new Error('Provider verification is not configured. Use administrator-reviewed bank transfer.');
 }
 
 /**
@@ -1120,72 +982,14 @@ export async function verifyManualPayment(
   adminNotes?: string,
   reviewerName: string = 'Administrator'
 ): Promise<PaymentRecord | null> {
-  const currentPayments = getStoredPayments();
-  const paymentIndex = currentPayments.findIndex(p => p.id === paymentId);
-
-  if (paymentIndex === -1) return null;
-
-  const payment = currentPayments[paymentIndex];
-  const now = new Date().toISOString();
-
-  const updatedPayment: PaymentRecord = {
-    ...payment,
-    status: action === 'confirm' ? 'confirmed' : 'rejected',
-    adminNotes: adminNotes || payment.adminNotes,
-    reviewedBy: reviewerName,
-    reviewedAt: now,
-    updatedAt: now,
-  };
-
-  currentPayments[paymentIndex] = updatedPayment;
-  saveStoredPayments([...currentPayments]);
-
-  if (action === 'confirm') {
-    const newEnrollment: CourseEnrollment = {
-      id: `enr-${Date.now()}`,
-      userId: payment.userId,
-      courseId: payment.courseId,
-      courseTitle: payment.courseTitle,
-      enrolledAt: now,
-      status: 'active',
-      paymentId: payment.id,
-      activatedVia: 'manual_admin_approval',
-    };
-
-    const currentEnrollments = getStoredEnrollments();
-    const filtered = currentEnrollments.filter(e => !(e.userId === payment.userId && e.courseId === payment.courseId));
-    saveStoredEnrollments([newEnrollment, ...filtered]);
-  }
-
-  if (isSupabaseConfigured && supabase) {
-    try {
-      await supabase.from('payments').update({
-        status: action === 'confirm' ? 'confirmed' : 'rejected',
-        admin_notes: adminNotes,
-        reviewed_by: reviewerName,
-        reviewed_at: now,
-        updated_at: now,
-      }).eq('id', paymentId);
-
-      if (action === 'confirm') {
-        const profileUuid = await resolveProfileUuid(payment.userId, payment.userEmail);
-        await supabase.from('course_enrollments').insert([{
-          id: `enr-${Date.now()}`,
-          user_id: profileUuid,
-          course_id: payment.courseId,
-          course_title: payment.courseTitle,
-          status: 'active',
-          payment_id: payment.id,
-          activated_via: 'manual_admin_approval',
-          enrolled_at: now,
-        }]);
-      }
-    } catch (e) {
-      console.warn('Supabase payment verification update failed:', e);
-    }
-  }
-
-  return updatedPayment;
+  const { data } = await supabase?.auth.getSession() || { data: null };
+  const token = data?.session?.access_token;
+  if (!token) throw new Error('Verified sign-in required');
+  const response = await fetch('/api/billing/manual/verify', {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer '+token}, body:JSON.stringify({paymentId,action,adminNotes})});
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Verification failed');
+  const payments = await getAllPayments();
+  return payments.find(p => p.id === paymentId) || null;
 }
 
 /**
@@ -1218,89 +1022,22 @@ export async function getUserPayments(userId: string, userEmail?: string): Promi
  * Strictly fetches confirmed, pending, and rejected payments from Supabase PostgREST.
  */
 export async function getAllPayments(): Promise<PaymentRecord[]> {
-  const local = getStoredPayments();
-  if (isSupabaseConfigured && supabase) {
-    try {
-      const { data, error } = await supabase
-        .from('payments')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!error && Array.isArray(data)) {
-        const mappedSupabase = data.map(mapPaymentRecord);
-        // Include any recently submitted local payments not yet synced
-        const knownRefs = new Set(mappedSupabase.map((p) => p.reference));
-        const unsyncedLocal = local.filter((p) => p && p.reference && !knownRefs.has(p.reference));
-        return [...mappedSupabase, ...unsyncedLocal];
-      }
-    } catch (e) {
-      console.warn('Supabase getAllPayments notice:', e);
-    }
-  }
-  return local;
+  if(!supabase) return [];
+  const {data,error}=await supabase.from('payments').select('*').order('created_at',{ascending:false});
+  if(error) throw new Error('Unable to load verified payment records');
+  return (data || []).map(mapPaymentRecord);
 }
 
 /**
  * Get user course enrollments with live Supabase query and payment reconciliation.
  */
 export async function getUserEnrollments(userId: string, userEmail?: string): Promise<CourseEnrollment[]> {
-  const local = getStoredEnrollments().filter(
-    (e) => (e.userId === userId || !userId) && e.status === 'active'
-  );
-
-  let enrollments: CourseEnrollment[] = [...local];
-
-  if (isSupabaseConfigured && supabase) {
-    try {
-      const { data, error } = await supabase
-        .from('course_enrollments')
-        .select('*')
-        .eq('status', 'active');
-
-      if (!error && Array.isArray(data) && data.length > 0) {
-        const mapped = data.map(mapEnrollmentRecord);
-        // Filter by user if possible
-        const userMatched = mapped.filter((e) => !e.userId || e.userId === userId);
-        enrollments = [...userMatched, ...enrollments];
-      }
-    } catch (e) {}
-  }
-
-  // Double check confirmed payments to ensure paid user always gets full course access
-  try {
-    const allPayments = await getAllPayments();
-    const confirmedUserPayments = allPayments.filter(
-      (p) =>
-        p.status === 'confirmed' &&
-        ((userEmail && p.userEmail.toLowerCase() === userEmail.toLowerCase()) ||
-          p.userId === userId)
-    );
-
-    for (const p of confirmedUserPayments) {
-      if (!enrollments.some((e) => e.courseId === p.courseId)) {
-        enrollments.push({
-          id: `enr-from-pay-${p.id}`,
-          userId: userId,
-          courseId: p.courseId,
-          courseTitle: p.courseTitle,
-          status: 'active',
-          paymentId: p.id,
-          activatedVia: p.method === 'manual_bank_transfer' ? 'manual_admin_approval' : 'selar_instant',
-          enrolledAt: p.createdAt,
-        });
-      }
-    }
-  } catch {}
-
-  // Deduplicate by courseId
-  const uniqueMap = new Map<string, CourseEnrollment>();
-  for (const enr of enrollments) {
-    if (!uniqueMap.has(enr.courseId)) {
-      uniqueMap.set(enr.courseId, enr);
-    }
-  }
-
-  return Array.from(uniqueMap.values());
+  if(!supabase) return [];
+  const {data:identity,error:authError}=await supabase.auth.getUser();
+  if(authError || !identity.user || identity.user.id!==userId) return [];
+  const {data,error}=await supabase.from('course_enrollments').select('*').eq('user_id',identity.user.id).eq('status','active');
+  if(error) throw new Error('Unable to load course access');
+  return (data || []).map(mapEnrollmentRecord);
 }
 
 /**
@@ -1311,6 +1048,7 @@ export async function checkCourseAccess(
   courseId: string,
   userEmail?: string
 ): Promise<{ hasAccess: boolean; reason?: string }> {
+  if(courseId==='course-frontend-web-1' && isFreeLaunchActive()) return {hasAccess:true,reason:'Free launch through 31 December 2026; verified sign-in required for lessons'};
   const course = await getCourseById(courseId);
   if (course && course.isFreeTier) {
     return { hasAccess: true, reason: 'Free Basic Tier' };

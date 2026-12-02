@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   PanelLeftClose,
   PanelLeftOpen,
+  TrendingUp,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 
@@ -75,6 +76,14 @@ export function AdminSidebar() {
           icon: LayoutDashboard,
           exact: true,
           description: 'Platform KPIs & Live Intelligence',
+        },
+        {
+          label: 'Investor Traction',
+          href: '/admin/traction',
+          icon: TrendingUp,
+          exact: true,
+          tag: 'Funders',
+          description: 'Verified Signups & Impact Evidence',
         },
       ],
     },

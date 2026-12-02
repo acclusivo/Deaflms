@@ -1,3 +1,4 @@
+import { requestAuth } from '@/lib/server/request-auth';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
@@ -11,9 +12,18 @@ import type { NextRequest } from 'next/server';
  * 4. All admin API endpoints (/api/admin/*) require server-verified admin cookie.
  * 5. Public learner routes (/student/*, /profile) redirect unauthenticated visitors to public /login.
  */
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const roleCookie = request.cookies.get('deaflms_role')?.value;
+  let roleCookie: string | undefined;
+  try {
+    const token=request.cookies.get('deaflms_session')?.value;
+    const headers=new Headers(request.headers);
+    if(token)headers.set('authorization','Bearer '+token);
+    const {db,user}=await requestAuth(new Request(request.url,{headers}) as NextRequest);
+    const {data}=await db.from('profiles').select('role,approval_status').eq('id',user.id).single();
+    if(data?.approval_status==='approved')roleCookie=data.role;
+  } catch {}
+
 
   const isStudentRoute = pathname.startsWith('/student');
   const isTeacherRoute = pathname.startsWith('/teacher');

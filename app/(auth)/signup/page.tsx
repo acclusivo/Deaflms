@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Lock,
   Mail,
@@ -17,6 +17,7 @@ import { ChildLearnerVisualHero } from '@/components/auth/ChildLearnerVisualHero
 
 function SignUpContent() {
   const router = useRouter();
+  const campaign = useSearchParams().get('campaign') === 'founding-50';
   const { signup, isLoading } = useAuth();
 
   const [displayName, setDisplayName] = useState<string>('');
@@ -204,7 +205,7 @@ function SignUpContent() {
         email.trim().toLowerCase(),
         'student',
         password.trim(),
-        '9-12'
+        campaign ? '18+' : '9-12'
       );
 
       if (result.success) {
@@ -267,10 +268,10 @@ function SignUpContent() {
               {/* Form Title & Short Subtitle */}
               <div className="space-y-1">
                 <h2 className="text-2xl font-bold text-[#1F2937] tracking-tight">
-                  Create your account
+                  {campaign ? 'Register your interest — create your account' : 'Create your account'}
                 </h2>
                 <p className="text-sm text-[#64748B]">
-                  Let&apos;s start learning!
+                  {campaign ? 'No waiting list. Create an account, confirm your email if prompted, and sign in to start Module 1.' : 'Let’s start learning!'}
                 </p>
               </div>
 

@@ -302,6 +302,14 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <Link
+            href="/admin/traction"
+            className="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs transition flex items-center gap-2 shadow-xs interactive-target"
+          >
+            <TrendingUp className="w-3.5 h-3.5" />
+            <span>Investor Traction</span>
+          </Link>
+
           <button
             type="button"
             onClick={handleExportCSV}

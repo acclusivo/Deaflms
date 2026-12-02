@@ -193,26 +193,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // Initialize session from localStorage or cookie
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        setUser(parsed);
-        // Ensure cookies match session for zero-trust edge middleware
-        if (typeof document !== 'undefined' && parsed?.role) {
-          document.cookie = `deaflms_role=${parsed.role}; path=/; max-age=604800; SameSite=Lax`;
-          document.cookie = `deaflms_user_id=${parsed.id}; path=/; max-age=604800; SameSite=Lax`;
-        }
-      } else {
-        setUser(null);
-      }
-    } catch {
-      setUser(null);
-    } finally {
+    if (!supabase) { setIsLoading(false); return; }
+    const sync = async (session: any) => {
+      if (!session) { persistUser(null); await fetch('/api/auth/session',{method:'DELETE'}); setIsLoading(false); return; }
+      const response = await fetch('/api/auth/session',{method:'POST',headers:{Authorization:'Bearer '+session.access_token}});
+      if (!response.ok) { persistUser(null); setIsLoading(false); return; }
+      const {data:profile} = await supabase.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
+      if(profile) persistUser({id:profile.id,email:profile.email,displayName:profile.display_name,role:profile.role,approvalStatus:profile.approval_status,ageSegment:profile.age_segment,avatarUrl:profile.avatar_url || '',totalStars:profile.total_stars});
       setIsLoading(false);
-    }
+    };
+    supabase.auth.getSession().then(({data}:any)=>sync(data.session));
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event:any,session:any)=>{setTimeout(()=>void sync(session),0);});
+    return ()=>subscription.unsubscribe();
   }, []);
 
   const persistUser = (newUser: UserProfile | null) => {
@@ -376,6 +369,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             profile,
           });
 
+          const sessionResponse=await fetch('/api/auth/session',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token}});
+          if(!sessionResponse.ok){setIsLoading(false);return {success:false,error:'Unable to establish a verified session.'};}
           persistUser(profile);
           setIsLoading(false);
           return { success: true, role: resolvedRole };
@@ -404,91 +399,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    // 4. Demo and Local Fallback Credentials
-    if (normalizedEmail) {
-      const demoRole = Object.keys(DEMO_CREDENTIALS).find(
-        (k) => DEMO_CREDENTIALS[k as keyof typeof DEMO_CREDENTIALS].email.toLowerCase() === normalizedEmail
-      ) as keyof typeof DEMO_CREDENTIALS | undefined;
-
-      if (demoRole && DEMO_CREDENTIALS[demoRole].pass === cleanPassword) {
-        const canonicalDemoRole = demoRole === 'student' ? 'student' : demoRole === 'parent' ? 'parent' : demoRole === 'teacher' ? 'teacher' : 'admin';
-        if (targetRole === 'admin' && canonicalDemoRole !== 'admin') {
-          setIsLoading(false);
-          return {
-            success: false,
-            error: 'Access Denied: Platform administrator credentials required.',
-          };
-        }
-        const profile = localMatch ? localMatch.profile : (
-          canonicalDemoRole === 'admin' ? MOCK_ADMIN :
-          canonicalDemoRole === 'teacher' ? MOCK_TEACHER :
-          canonicalDemoRole === 'parent' ? MOCK_PARENT :
-          MOCK_CURRENT_USER
-        );
-        persistUser(profile);
-        setIsLoading(false);
-        return { success: true, role: profile.role };
-      }
-
-      // If user is trying to log in as admin without valid admin credentials
-      if (targetRole === 'admin') {
-        setIsLoading(false);
-        return {
-          success: false,
-          error: 'Access Denied: Invalid administrator credentials.',
-        };
-      }
-
-      // If user is trying to log in as teacher without a registered account
-      if (targetRole === 'teacher') {
-        setIsLoading(false);
-        return {
-          success: false,
-          error: 'No approved teacher account found with this email. Teachers must submit an application and receive administrator approval before signing in.',
-        };
-      }
-
-      // If user entered valid format but credentials could not be verified by Supabase Auth:
-      setIsLoading(false);
-      return {
-        success: false,
-        error: 'Your email or password is incorrect. Please check your details and try again.',
-      };
-    }
-
-    // 5. Clean guest login when no email provided
-    const fallbackTarget: UserRole = targetRole || 'student';
-    if (fallbackTarget === 'admin') {
-      setIsLoading(false);
-      return {
-        success: false,
-        error: 'Administrator console requires valid administrator credentials.',
-      };
-    }
-
-    if (fallbackTarget === 'teacher') {
-      setIsLoading(false);
-      return {
-        success: false,
-        error: 'Teacher accounts require administrator approval. Please sign in with your approved educator credentials or submit an application.',
-      };
-    }
-
-    const fallbackProfile: UserProfile = {
-      id: `user-guest-${Date.now()}`,
-      email: `${fallbackTarget}@deaflms.org`,
-      displayName: fallbackTarget === 'parent' ? 'Guest Adult Learner' : 'Guest Individual Learner',
-      role: fallbackTarget,
-      approvalStatus: 'approved',
-      ageSegment: '9-12',
-      avatarUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80',
-      totalStars: 0,
-      enrolledCourseIds: ['course-digital-literacy-1'],
-    };
-
-    persistUser(fallbackProfile);
     setIsLoading(false);
-    return { success: true, role: fallbackTarget };
+    return { success:false, error:'Verified Supabase sign-in is required.' };
+
   };
 
   const sendMagicLink = async (email: string) => {
@@ -531,6 +444,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         totalStars: profileRow?.total_stars ?? localMatch?.profile.totalStars ?? 0,
         enrolledCourseIds: localMatch?.profile.enrolledCourseIds || ['course-digital-literacy-1'],
       };
+      const verified=await fetch('/api/auth/session',{method:'POST',headers:{Authorization:'Bearer '+sessionData.session.access_token}});
+      if(!verified.ok)return {success:false,error:'Unable to establish a verified session.'};
       persistUser(profile);
       return { success: true, role: resolvedRole };
     } catch {
@@ -656,44 +571,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let assignedUserId = `user-${Date.now()}`;
     let needsEmailConfirmation = false;
 
-    // 1. Call server-side registration endpoint (/api/auth/register)
-    if (typeof window !== 'undefined') {
-      try {
-        const regRes = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            displayName: displayName.trim(),
-            email: normalizedEmail,
-            password: cleanPassword,
-            role: canonical,
-            schoolOrOrganization: schoolOrOrganization?.trim(),
-            gradeLevel: canonical === 'student' ? 'Primary / Visual Learner' : undefined,
-            ageSegment: calculatedSegment,
-            customAge,
-          }),
-        });
-
-        const regJson = await regRes.json();
-        if (regJson.success && regJson.user?.id) {
-          assignedUserId = regJson.user.id;
-        } else if (!regJson.success && regJson.error) {
-          setIsLoading(false);
-          const isDuplicate =
-            regJson.error.toLowerCase().includes('already exist') ||
-            regJson.error.toLowerCase().includes('already registered');
-          return {
-            success: false,
-            error: isDuplicate
-              ? 'An account may already exist. Try signing in or resetting your password.'
-              : regJson.error,
-          };
-        }
-      } catch (e) {
-        console.warn('Server registration sync notice:', e);
-      }
-    }
-
+    if (!supabase) {setIsLoading(false);return {success:false,error:'Registration is temporarily unavailable.'};}
     // 2. Also register via client Supabase Auth if online
     if (isSupabaseConfigured && supabase) {
       try {
@@ -711,13 +589,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         });
 
         if (authErr) {
-          if (authErr.message?.toLowerCase().includes('already registered')) {
-            setIsLoading(false);
-            return {
-              success: false,
-              error: 'An account may already exist. Try signing in or resetting your password.',
-            };
-          }
+          setIsLoading(false); return {success:false,error:authErr.message};
         } else if (authData?.user) {
           assignedUserId = authData.user.id;
           // In Supabase, if email confirmation is enabled, session is null or confirmation pending
@@ -746,7 +618,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
       } catch (err) {
-        console.warn('Client Supabase auth signup notice:', err);
+        setIsLoading(false); return {success:false,error:'Registration failed. Please try again.'};
       }
     }
 
@@ -782,7 +654,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Students and Adult Learners are logged in immediately upon registration
-    persistUser(newProfile);
+    if (!needsEmailConfirmation) persistUser(newProfile);
     setIsLoading(false);
     return { success: true, pendingApproval: false, needsEmailConfirmation };
   };
@@ -880,10 +752,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (isSupabaseConfigured && supabase) {
       supabase.auth.signOut().catch(() => {});
     }
+    void fetch('/api/auth/session',{method:'DELETE'});
     persistUser(null);
   };
 
   const quickLogin = (targetRole: UserRole) => {
+    return;
     if (targetRole === 'student') persistUser(MOCK_CURRENT_USER);
     if (targetRole === 'parent') persistUser(MOCK_PARENT);
     if (targetRole === 'teacher') persistUser(MOCK_TEACHER);

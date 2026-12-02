@@ -1,0 +1,3 @@
+import {NextRequest,NextResponse} from 'next/server';
+import {requestAuth} from '@/lib/server/request-auth';
+export async function POST(req:NextRequest){try{const {db}=await requestAuth(req);const b=await req.json();if(typeof b.lessonId!=='string'||!/^lesson-frontend-[1-7]$/.test(b.lessonId)||!['started','completed'].includes(b.kind))return NextResponse.json({error:'Invalid activity'},{status:400});const {error}=await db.rpc('record_learner_activity',{lesson_key:b.lessonId,event_kind:b.kind});if(error)return NextResponse.json({error:'Activity could not be saved'},{status:503});return NextResponse.json({saved:true});}catch{return NextResponse.json({error:'Sign-in required'},{status:401});}}

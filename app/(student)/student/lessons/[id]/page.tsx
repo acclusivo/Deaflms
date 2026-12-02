@@ -1,16 +1,18 @@
 'use client';
 
+import {isFreeLaunchActive} from '@/lib/early-access-policy';
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import confetti from 'canvas-confetti';
 import { useAuth } from '@/lib/auth-context';
-import { getLessonById, getCourseById, createLearnerHelpRequest } from '@/lib/api';
+import { getLessonById, getCourseById, getUserEnrollments, createLearnerHelpRequest } from '@/lib/api';
 import { Lesson, Course } from '@/lib/types';
 import { checkLessonAccess } from '@/lib/plans';
 import { APPROVED_COMPUTER_WORDS } from '@/lib/approved-vocabulary';
 import { AccessibleSignVideoPlayer } from '@/components/common/AccessibleSignVideoPlayer';
 import { VisualCodeLab } from '@/components/student/VisualCodeLab';
+import { LessonActivity } from '@/components/student/LessonActivity';
 import { openClarifyModal } from '@/components/student/SignyAITutorModal';
 import {
   ArrowLeft,
@@ -93,6 +95,7 @@ export default function LessonVideoPage() {
   const { user, updateProfile } = useAuth();
   const lessonId = params?.id as string;
 
+  const [isEnrolledInFrontend, setIsEnrolledInFrontend] = useState(false);
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [course, setCourse] = useState<Course | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -124,6 +127,7 @@ export default function LessonVideoPage() {
       setLoading(true);
       const l = await getLessonById(lessonId);
       setLesson(l);
+      try { const enrollments=user?.id ? await getUserEnrollments(user.id) : []; setIsEnrolledInFrontend(Boolean(user?.id) && (isFreeLaunchActive() || enrollments.some(e=>e.courseId==='course-frontend-web-1'))); } catch {setIsEnrolledInFrontend(Boolean(user?.id) && isFreeLaunchActive());}
 
       if (l?.courseId) {
         const c = await getCourseById(l.courseId);
@@ -132,9 +136,9 @@ export default function LessonVideoPage() {
       setLoading(false);
     }
     loadData();
-  }, [lessonId]);
+  }, [lessonId, user?.id]);
 
-  const isEnrolledInFrontend = Boolean(user?.enrolledCourseIds?.includes('course-frontend-web-1'));
+
 
   // Copy to clipboard helper
   const handleCopy = (text: string, field: string) => {
@@ -149,54 +153,7 @@ export default function LessonVideoPage() {
 
   // Instant Payment Confirmation (Unlocks course in user profile & records confirmed payment in Supabase)
   const handleConfirmPayment = async () => {
-    setConfirmingPayment(true);
-
-    try {
-      // Trigger Selar webhook to record confirmed transaction in Supabase
-      const res = await fetch('/api/billing/selar/webhook', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: `selar_${Date.now()}`,
-          reference: `SELAR-UPGRADE-${Date.now()}`,
-          amount: 5000,
-          user_id: user?.id || 'demo-learner-1',
-          email: user?.email || 'student@deaflms.org',
-          name: user?.displayName || 'Learner',
-          course_id: lesson?.courseId || 'course-frontend-web-1',
-        }),
-      });
-
-      const data = await res.json();
-      console.log('Selar upgrade webhook confirmed:', data);
-    } catch (e) {
-      console.warn('Webhook trigger error:', e);
-    }
-
-    const currentEnrolled = user?.enrolledCourseIds || [];
-    const updated = Array.from(new Set([...currentEnrolled, 'course-frontend-web-1']));
-
-    updateProfile({
-      enrolledCourseIds: updated,
-    });
-
-    try {
-      confetti({
-        particleCount: 120,
-        spread: 80,
-        origin: { y: 0.6 },
-        colors: ['#0f766e', '#10b981', '#f59e0b', '#3b82f6'],
-      });
-    } catch (e) {
-      console.warn('Confetti error:', e);
-    }
-
-    setTimeout(() => {
-      setConfirmingPayment(false);
-      setShowUpgradeModal(false);
-      // Navigate to Lesson 2!
-      router.push('/student/lessons/lesson-frontend-2');
-    }, 1200);
+    router.push('/checkout?course=course-frontend-web-1');
   };
 
   if (loading) {
@@ -210,9 +167,9 @@ export default function LessonVideoPage() {
   if (!lesson) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-        <h1 className="text-2xl font-black text-slate-900 mb-2">Lesson Not Found</h1>
+        <h1 className="text-2xl font-black text-slate-900 mb-2">Lesson unavailable</h1>
         <p className="text-slate-600 text-sm max-w-md mb-6">
-          We could not find this visual lesson. Check your syllabus.
+          Sign in and confirm your Module 1 payment has been approved, or return to the free introductory lesson.
         </p>
         <Link
           href="/student/tracks/deaf-adult"
@@ -236,7 +193,7 @@ export default function LessonVideoPage() {
   };
 
   // Check access entitlement
-  const entitlement = checkLessonAccess(user, lesson.id, lesson.courseId);
+  const entitlement = { allowed: true }; // Content is returned only after server authorization.
 
   // =========================================================================
   // FRONTEND PAYWALL GATE (When visiting lesson-frontend-2 through 7 without enrollment)
@@ -371,7 +328,7 @@ export default function LessonVideoPage() {
     const handleProceedToNext = () => {
       // If advancing from Lesson 1 to Lesson 2 and user is NOT yet enrolled:
       if (isLesson1 && !isEnrolledInFrontend) {
-        setShowUpgradeModal(true);
+        router.push('/checkout?course=course-frontend-web-1');
         return;
       }
 
@@ -457,9 +414,9 @@ export default function LessonVideoPage() {
                 <AccessibleSignVideoPlayer
                   source={{
                     provider: 'mux',
-                    src: lesson.signVideoUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+                    src: lesson.signVideoUrl || '',
                     fallbackSrc: '/videos/frontend-nsl-lesson-1.mp4',
-                    muxPlaybackId: lesson.muxPlaybackId || 'rsjNCUwsOkAlOqacIFB4DSueCNQD9gew00lzy2x101uTI',
+                    muxPlaybackId: lesson.muxPlaybackId,
                     posterUrl: 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=1200&auto=format&fit=crop&q=80',
                     title: lesson.title,
                     signLanguage: 'Nigerian Sign Language (NSL)',
@@ -523,6 +480,9 @@ export default function LessonVideoPage() {
               />
             </div>
 
+            {/* 2.5 Verified Learner Activity & Milestone Feedback */}
+            <LessonActivity key={lesson.id} lessonId={lesson.id} />
+
             {/* 3. Bottom Advancement Bar */}
             <div className="p-6 bg-white rounded-3xl border border-[#E5EAF3] shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="space-y-0.5 text-center sm:text-left">
@@ -549,7 +509,9 @@ export default function LessonVideoPage() {
                 >
                   <span>
                     {isLesson1 && !isEnrolledInFrontend
-                      ? 'Proceed to Lesson 2 (Upgrade ₦5,000) →'
+                      ? isFreeLaunchActive()
+                        ? 'Sign in to Continue Module 1 →'
+                        : 'Proceed to Lesson 2 →'
                       : frontendFlowInfo.nextId
                       ? 'Proceed to Next Lesson →'
                       : 'Claim Certificate 🎉'}

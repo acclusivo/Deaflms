@@ -1,3 +1,4 @@
+import { isFreeLaunchActive } from './early-access-policy';
 import { MembershipTier, UserProfile } from './types';
 
 export interface PlanDefinition {
@@ -148,6 +149,8 @@ export function checkLessonAccess(
   isDesignatedFreeLesson: boolean;
   reason?: string;
 } {
+  // Display hint only; the lesson endpoint independently verifies identity and access.
+  if (user && (courseId === 'course-frontend-web-1' || /^lesson-frontend-[1-7]$/.test(lessonId)) && isFreeLaunchActive()) return {allowed:true,tier:'free_basic_1',isDesignatedFreeLesson:true,reason:'Free Module 1 launch through 31 December 2026'};
   const isFreeDesignated = (FREE_BASIC_1_LESSON_IDS as readonly string[]).includes(lessonId);
 
   // If user has enrolled in this course directly (via Selar or Bank Transfer), grant full access
@@ -187,6 +190,6 @@ export function checkLessonAccess(
     tier: 'free_basic_1',
     isDesignatedFreeLesson: false,
     reason:
-      'This lesson is part of the Career or Supporter Track. You can unlock full access instantly via Selar or Direct Bank Transfer.',
+      'This lesson requires verified course access. See the current access offer for availability.',
   };
 }
