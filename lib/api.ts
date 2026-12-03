@@ -41,7 +41,7 @@ export async function getCurrentUser(preferredRole?: UserRole): Promise<UserProf
   };
 }
 
-export async function getCourses(): Promise<Course[]> {
+export async function getCourses(allowFallback = true): Promise<Course[]> {
   // 1. Try Supabase PostgreSQL (Live Database)
   if (isSupabaseConfigured && supabase) {
     try {
@@ -49,7 +49,7 @@ export async function getCourses(): Promise<Course[]> {
         .from('courses')
         .select('*')
         .order('created_at', { ascending: true });
-      if (!error && Array.isArray(data) && data.length > 0) {
+      if (!error && Array.isArray(data) && (data.length > 0 || !allowFallback)) {
         return data.map((c: any) => ({
           id: c.id,
           title: c.title,
@@ -74,10 +74,12 @@ export async function getCourses(): Promise<Course[]> {
         })) as Course[];
       }
     } catch (e) {
+      if (!allowFallback) throw new Error('Course records are unavailable.');
       console.warn('Supabase courses query notice:', e);
     }
   }
 
+  if (!allowFallback && isSupabaseConfigured) throw new Error('Course records are unavailable.');
   // 2. Try Sanity CMS
   try {
     const sanityCourses = await fetchPublishedCourses();
@@ -88,7 +90,8 @@ export async function getCourses(): Promise<Course[]> {
     console.warn('Sanity query error, checking fallbacks:', e);
   }
 
-  // 3. Resilient baseline courses
+  // Baseline metadata is for the learner launch only, never admin reporting.
+  if (!allowFallback) throw new Error('Course records are unavailable.');
   return inMemoryCourses;
 }
 
@@ -356,7 +359,7 @@ export async function getPlatformKPIs() {
 
   const avgAccuracy = progress.length > 0
     ? `${Math.round(progress.reduce((sum, p) => sum + p.score, 0) / progress.length)}%`
-    : '100%';
+    : 'Not recorded';
 
   const confirmedPayments = payments.filter((p) => p.status === 'confirmed');
   const confirmedRevenueNgn = confirmedPayments.reduce((sum, p) => sum + (p.amountNgn || 0), 0);
@@ -374,6 +377,15 @@ export async function getPlatformKPIs() {
     storageUsedGb: 'Live Cloud Storage',
     weeklyActiveLearners: studentCount + parentCount,
   };
+}
+
+export async function getAdminUsers(): Promise<UserProfile[]> {
+  const {data}=await supabase?.auth.getSession() || {data:null};
+  if(!data?.session) throw new Error('Administrator sign-in required.');
+  const response=await fetch('/api/auth/users',{headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'});
+  const result=await response.json();
+  if(!response.ok || !Array.isArray(result.users)) throw new Error(result.error || 'Account records unavailable.');
+  return result.users;
 }
 
 export async function getAllUsers(): Promise<UserProfile[]> {
@@ -544,7 +556,7 @@ export async function getLiveStakeholdersData() {
 
   // Map progress counts and stars to each user
   const enrichedUsers = users.map((u) => {
-    const userProgress = progress.filter((p) => p.studentId === u.id || p.studentId === 'student-demo-1');
+    const userProgress = progress.filter((p) => p.studentId === u.id);
     const completedCount = userProgress.filter((p) => p.completed).length;
     const progressStars = userProgress.reduce((sum, p) => sum + (p.starsEarned || 0), 0);
     return {

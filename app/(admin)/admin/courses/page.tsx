@@ -8,18 +8,18 @@ import { ArrowLeft, BookOpen, CheckCircle2, ShieldCheck, Eye, Layers } from 'luc
 
 export default function AdminCoursesPage() {
   const [courses, setCourses] = useState<Course[]>([]);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     async function load() {
-      const data = await getCourses();
-      setCourses(data);
+      try {const data = await getCourses(false); setCourses(data);} catch(e) {setError(e instanceof Error ? e.message : 'Course records unavailable.');}
     }
     load();
   }, []);
 
   return (
     <div className="w-full">
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-8 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-8 space-y-6">{error && <p role="alert" className="border border-red-300 bg-red-50 p-4 text-red-900">{error}</p>}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
@@ -30,10 +30,10 @@ export default function AdminCoursesPage() {
             </Link>
             <div>
               <h1 className="text-2xl sm:text-3xl font-black text-slate-900">
-                Curriculum Standards &amp; Courses
+                Courses
               </h1>
               <p className="text-xs text-slate-500 font-bold">
-                Review published courses across Child, Adult, and Hearing tracks.
+                Course records from the database. Manage lesson content in the content studio.
               </p>
             </div>
           </div>
@@ -57,8 +57,8 @@ export default function AdminCoursesPage() {
                   <th className="py-4 px-6">Category</th>
                   <th className="py-4 px-6">Grade</th>
                   <th className="py-4 px-6">Educator</th>
-                  <th className="py-4 px-6">Accessibility Audit</th>
-                  <th className="py-4 px-6 text-right">Moderation</th>
+                  <th className="py-4 px-6">Publication status</th>
+
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-bold">
@@ -74,18 +74,10 @@ export default function AdminCoursesPage() {
                       </span>
                     </td>
                     <td className="py-4 px-6 text-slate-600">{course.gradeLevel}</td>
-                    <td className="py-4 px-6 text-slate-700">{course.teacherName || 'Facilitator — Sample Account'}</td>
+                    <td className="py-4 px-6 text-slate-700">{course.teacherName || 'Not recorded'}</td>
                     <td className="py-4 px-6">
-                      {/* <span className="inline-flex items-center gap-1 text-xs text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full border border-teal-200">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Designed toward AA
-                      </span> */}
+                      {course.isPublished ? 'Published' : 'Draft'}
                     </td>
-                    {/* <td className="py-4 px-6 text-right">
-                      <span className="px-3 py-1 bg-amber-50 text-amber-800 border border-amber-300 rounded-xl text-xs font-black">
-                        Approved
-                      </span>
-                    </td> */}
                   </tr>
                 ))}
               </tbody>

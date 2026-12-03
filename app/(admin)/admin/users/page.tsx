@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { getAllUsers, updateUserRole, getAllPayments } from '@/lib/api';
+import { getAdminUsers, updateUserRole, getAllPayments } from '@/lib/api';
 import { UserProfile, UserRole, PaymentRecord } from '@/lib/types';
 import { RoleBadge } from '@/components/common/RoleBadge';
 import {
@@ -22,43 +22,21 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     async function load() {
       setLoading(true);
       try {
         const [usersData, paymentsData] = await Promise.all([
-          getAllUsers(),
+          getAdminUsers(),
           getAllPayments(),
         ]);
 
-        const confirmedPayments = paymentsData.filter((p) => p.status === 'confirmed');
-
-        // Ensure any active paid customer from payments table is included in roster
-        const existingEmails = new Set(usersData.map((u) => u.email.toLowerCase()));
-        const synthesizedFromPayments: UserProfile[] = [];
-
-        for (const p of confirmedPayments) {
-          const email = (p.userEmail || '').toLowerCase();
-          if (email && !existingEmails.has(email)) {
-            existingEmails.add(email);
-            synthesizedFromPayments.push({
-              id: p.userId || `user-paid-${p.id}`,
-              email: p.userEmail,
-              displayName: p.userName || email.split('@')[0],
-              role: 'student',
-              approvalStatus: 'approved',
-              gradeLevel: 'Active Paid Learner',
-              avatarUrl: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80',
-              enrolledCourseIds: [p.courseId],
-            });
-          }
-        }
-
-        setUsers([...usersData, ...synthesizedFromPayments]);
+        setUsers(usersData);
         setPayments(paymentsData);
       } catch (e) {
-        console.error('Failed to load users and payments:', e);
+        setLoadError(e instanceof Error ? e.message : 'Account records unavailable.');
       } finally {
         setLoading(false);
       }
@@ -69,7 +47,7 @@ export default function AdminUsersPage() {
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
     setUpdatingId(userId);
     await updateUserRole(userId, newRole);
-    const refreshed = await getAllUsers();
+    const refreshed = await getAdminUsers();
     setUsers(refreshed);
     setUpdatingId(null);
   };
@@ -102,7 +80,7 @@ export default function AdminUsersPage() {
 
   return (
     <div className="w-full">
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-8 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-8 space-y-6">{loadError && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-red-900">{loadError}</p>}
         
         {/* Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -184,11 +162,7 @@ export default function AdminUsersPage() {
                     <tr key={u.id} className="hover:bg-slate-50/80 transition">
                       {/* User Info */}
                       <td className="py-4 px-6 flex items-center gap-3">
-                        <img
-                          src={u.avatarUrl || 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=150&auto=format&fit=crop&q=80'}
-                          alt={u.displayName}
-                          className="w-10 h-10 rounded-full object-cover border border-slate-200"
-                        />
+                        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-100 font-semibold text-slate-700">{(u.displayName || u.email || "?").slice(0,1).toUpperCase()}</span>
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="text-slate-900 font-extrabold">{u.displayName}</span>
@@ -212,7 +186,7 @@ export default function AdminUsersPage() {
                               <span>₦{paidInfo.totalPaid.toLocaleString()} Paid</span>
                             </span>
                             <div className="text-[11px] text-slate-600 font-medium max-w-[220px] truncate">
-                              {paidInfo.courses.join(', ') || 'Frontend Web Development'}
+                              {paidInfo.courses.join(', ') || 'Course not recorded'}
                             </div>
                           </div>
                         ) : u.role === 'student' ? (
@@ -233,7 +207,7 @@ export default function AdminUsersPage() {
 
                       {/* Grade Level */}
                       <td className="py-4 px-6 text-slate-600 text-xs">
-                        {u.gradeLevel || 'District Cohort'}
+                        {u.gradeLevel || 'Not recorded'}
                       </td>
 
                       {/* Portal Access Select */}
