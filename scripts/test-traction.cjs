@@ -14,3 +14,6 @@ function accounts(role='admin',rows=[],failure=null){return load('app/api/auth/u
 test('empty live account database does not return seeded accounts',async()=>{const r=await accounts().GET({});assert.equal(r.status,200);assert.deepEqual(r.body.users,[]);assert.equal(r.body.count,0);assert.equal(r.headers['Cache-Control'],'private, no-store')});
 test('unavailable accounts database returns an error, not mock accounts',async()=>{const r=await accounts('admin',null,{message:'offline'}).GET({});assert.equal(r.status,503);assert.equal(r.body.users,undefined)});
 test('learner cannot read admin account records',async()=>{assert.equal((await accounts('student').GET({})).status,403)});
+
+const {tractionPeriodRange}=load('lib/traction-period.ts',{});
+test('analytics presets use calendar days and Monday weeks across year boundaries',()=>{assert.deepEqual(tractionPeriodRange('day','2026-12-03'),{from:'2026-12-03',to:'2026-12-03'});assert.deepEqual(tractionPeriodRange('week','2027-01-01'),{from:'2026-12-28',to:'2027-01-01'});assert.deepEqual(tractionPeriodRange('week','2026-12-06'),{from:'2026-11-30',to:'2026-12-06'});assert.deepEqual(tractionPeriodRange('month','2028-02-29'),{from:'2028-02-01',to:'2028-02-29'});});

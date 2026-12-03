@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Download, RefreshCw, BookOpen, Users, CreditCard } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { tractionPeriodRange, TractionPeriod } from '@/lib/traction-period';
 
 type Metrics = Record<string, number | null>;
 type Report = { from: string; to: string; metrics: Metrics & {
@@ -24,6 +25,7 @@ export function TractionDashboard({ investor = false }: { investor?: boolean }) 
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const [from, setFrom] = useState(today.slice(0, 7) + '-01');
   const [to, setTo] = useState(today);
+  const [period, setPeriod] = useState<TractionPeriod | 'custom'>('month');
   const [report, setReport] = useState<Report | null>(null);
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -42,11 +44,11 @@ export function TractionDashboard({ investor = false }: { investor?: boolean }) 
     return response;
   }
 
-  async function load(background = false) {
+  async function load(background = false, start = from, end = to) {
     const id = ++requestId.current;
     setBusy(true); setError(''); if (!background) setReport(null);
     try {
-      const result = await (await request(from, to)).json();
+      const result = await (await request(start, end)).json();
       if (id !== requestId.current) return;
       if (!result.metrics || !Array.isArray(result.metrics.daily_activity) || !Array.isArray(result.metrics.daily_signups)) throw new Error('The report is incomplete. Please retry.');
       setReport(result);
@@ -55,6 +57,11 @@ export function TractionDashboard({ investor = false }: { investor?: boolean }) 
     finally { if (id === requestId.current) setBusy(false); }
   }
   useEffect(() => { void load(); return () => { requestId.current++; }; }, []);
+  function selectPeriod(next: TractionPeriod) {
+    const range = tractionPeriodRange(next, today);
+    setPeriod(next); setFrom(range.from); setTo(range.to);
+    void load(false, range.from, range.to);
+  }
   const refresh = useRef(() => {});
   refresh.current = () => {
     if (!busy && !dirty && document.visibilityState === 'visible') void load(true);
@@ -100,7 +107,13 @@ export function TractionDashboard({ investor = false }: { investor?: boolean }) 
       <button onClick={download} disabled={!report || busy || exporting || dirty} className={`${button} border border-slate-300 bg-white hover:bg-slate-100`}><Download aria-hidden="true" className="h-4 w-4"/>{exporting ? 'Preparing export…' : 'Export investor CSV'}</button>
     </header>
 
-    <form onSubmit={e => { e.preventDefault(); void load(); }} className="flex flex-wrap items-end gap-4">
+    <div className="space-y-3">
+      <div role="group" aria-label="Analytics period" className="flex flex-wrap gap-2">
+        {(['day', 'week', 'month'] as const).map(option => <button key={option} type="button" aria-pressed={period === option} disabled={busy} onClick={() => selectPeriod(option)} className={`${button} border ${period === option ? 'border-blue-900 bg-blue-900 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'}`}>{option === 'day' ? 'Day' : option === 'week' ? 'Week' : 'Month'}</button>)}
+      </div>
+      <p className="text-xs text-slate-600">{period === 'day' ? 'Today' : period === 'week' ? 'This week: Monday through today' : period === 'month' ? 'This month: first day through today' : 'Custom date range'} · Africa/Lagos. Use the dates below to view another period.</p>
+    </div>
+    <form onSubmit={e => { e.preventDefault(); void load(); }} onChange={() => setPeriod('custom')} className="flex flex-wrap items-end gap-4">
       <label className="text-xs font-semibold text-slate-600">From<input type="date" required value={from} disabled={busy} onChange={e => setFrom(e.target.value)} className={`mt-2 block min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 ${focus}`}/></label>
       <label className="text-xs font-semibold text-slate-600">Through<input type="date" required min={from} max={today} value={to} disabled={busy} onChange={e => setTo(e.target.value)} className={`mt-2 block min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 ${focus}`}/></label>
       <button disabled={busy} className={`${button} bg-[#00177D] text-white hover:bg-blue-800`}><RefreshCw aria-hidden="true" className="h-4 w-4"/>{busy ? 'Loading report…' : 'Update report'}</button>
