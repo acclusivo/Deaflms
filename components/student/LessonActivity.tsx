@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, MessageSquareHeart, Send } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
+import { PurchaseInterest } from './PurchaseInterest';
 
 async function send(url: string, body: unknown) {
   const { data } = (await supabase?.auth.getSession()) || { data: null };
@@ -202,6 +203,7 @@ export function LessonActivity({ lessonId }: { lessonId: string }) {
           </button>
         </form>
       )}
+      <PurchaseInterest completed={complete}/>
     </section>
   );
 }
