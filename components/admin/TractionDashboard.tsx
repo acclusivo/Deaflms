@@ -42,9 +42,9 @@ export function TractionDashboard({ investor = false }: { investor?: boolean }) 
     return response;
   }
 
-  async function load() {
+  async function load(background = false) {
     const id = ++requestId.current;
-    setBusy(true); setError(''); setReport(null);
+    setBusy(true); setError(''); if (!background) setReport(null);
     try {
       const result = await (await request(from, to)).json();
       if (id !== requestId.current) return;
@@ -55,6 +55,21 @@ export function TractionDashboard({ investor = false }: { investor?: boolean }) 
     finally { if (id === requestId.current) setBusy(false); }
   }
   useEffect(() => { void load(); return () => { requestId.current++; }; }, []);
+  const refresh = useRef(() => {});
+  refresh.current = () => {
+    if (!busy && !dirty && document.visibilityState === 'visible') void load(true);
+  };
+  useEffect(() => {
+    const update = () => refresh.current();
+    const timer = window.setInterval(update, 30000);
+    window.addEventListener('focus', update);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', update);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
 
   async function download() {
     if (!report || dirty) return;
@@ -92,7 +107,8 @@ export function TractionDashboard({ investor = false }: { investor?: boolean }) 
       <p role="status" className="pb-3 text-xs text-slate-600">{dirty ? 'Dates changed. Update the report to apply them.' : report ? `Updated ${updated} · Africa/Lagos` : 'Dates use Africa/Lagos.'}</p>
     </form>
     {error && <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900"><strong>Unable to load data.</strong> {error} No estimates are displayed.</div>}
-    {busy && <div role="status" className="rounded-xl border border-slate-200 bg-white p-10 text-sm text-slate-600">Reading recorded activity…</div>}
+    <p className="text-xs text-slate-600">Refreshes every 30 seconds while this page is visible. Verified signups require email confirmation; active learners must open or complete a lesson. Include today in the date range to see new activity.</p>
+    {busy && !report && <div role="status" className="rounded-xl border border-slate-200 bg-white p-10 text-sm text-slate-600">Reading recorded activity…</div>}
 
     {report && <div className="space-y-7" aria-busy={busy}>
       <p className="text-sm text-slate-600">{dateLabel(report.from)} – {dateLabel(report.to)} <span className="mx-2 text-slate-400" aria-hidden="true">/</span> Inclusive reporting period</p>
