@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { SignyExplanation } from '@/lib/types';
 import {
   Sparkles,
@@ -47,8 +47,23 @@ export const SignyAITutorModal: React.FC<SignyAITutorModalProps> = ({
   const [result, setResult] = useState<SignyExplanation | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Suggestions with both approved library words and unapproved boundary tests
-  const suggestions = ['Webcam', 'Keyboard', 'Mouse', 'Monitor', 'Photosynthesis', 'Cryptocurrency'];
+  const suggestions = ['Webcam', 'Keyboard', 'Mouse', 'Monitor'];
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  React.useEffect(() => {
+    if (!isModalOpen) return;
+    const dialog = dialogRef.current;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const overflow = document.body.style.overflow;
+    dialog?.showModal();
+    dialog?.querySelector<HTMLInputElement>('input')?.focus();
+    document.body.style.overflow = 'hidden';
+    return () => {
+      dialog?.close();
+      document.body.style.overflow = overflow;
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [isModalOpen]);
 
   const handleClose = () => {
     if (isControlled) {
@@ -137,7 +152,7 @@ export const SignyAITutorModal: React.FC<SignyAITutorModalProps> = ({
       {showFloatingButton && (
         <button
           onClick={handleOpen}
-          className="fixed bottom-6 right-6 z-40 bg-[#3847AF] hover:bg-[#00177D] text-white px-5 py-3.5 rounded-full shadow-2xl flex items-center gap-3 font-extrabold text-sm tracking-wide border-2 border-indigo-400/50 transform hover:scale-105 transition-all interactive-target"
+          className="fixed bottom-5 right-5 z-40 bg-[#00177D] hover:bg-[#1B4EA7] text-white px-5 py-3.5 rounded-xl shadow-lg flex items-center gap-3 font-semibold text-sm border border-white/30 transition-colors duration-200 interactive-target focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00177D]"
           aria-label="Clarify This Word with Ayo AI Tutor"
         >
           {/* <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
@@ -152,11 +167,12 @@ export const SignyAITutorModal: React.FC<SignyAITutorModalProps> = ({
 
       {/* Modal Dialog */}
       {isModalOpen && (
-        <div
-          role="dialog"
+        <dialog
+          ref={dialogRef}
+          onCancel={(event) => { event.preventDefault(); handleClose(); }}
           aria-modal="true"
           aria-labelledby="clarify-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-transparent p-4 open:flex backdrop:bg-slate-900/70 [&_button]:min-h-11 [&_button]:min-w-11 [&_:focus-visible]:outline [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-[#00177D]"
         >
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-xl w-full max-h-[90vh] overflow-y-auto border-2 border-[#3847AF]/30 shadow-2xl relative space-y-5">
             {/* Header */}
@@ -171,7 +187,7 @@ export const SignyAITutorModal: React.FC<SignyAITutorModalProps> = ({
                       Clarify with Ayo
                     </h3>
                     <span className="px-2 py-0.5 rounded-md bg-[#EEF2FF] text-[#3847AF] text-[10px] font-black uppercase">
-                      Safe AI
+                      AI Tutor
                     </span>
                   </div>
                   <p className="text-xs font-bold text-slate-600">
@@ -200,8 +216,8 @@ export const SignyAITutorModal: React.FC<SignyAITutorModalProps> = ({
                   value={term}
                   onChange={(e) => setTerm(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSearch(term)}
-                  placeholder="e.g., Webcam, Keyboard, Photosynthesis..."
-                  className="w-full bg-slate-50 border-2 border-slate-300 rounded-2xl py-3 pl-4 pr-24 text-sm font-bold text-slate-900 focus:border-[#3847AF] focus:bg-white transition"
+                  placeholder="For example, keyboard"
+                  className="w-full bg-slate-50 border-2 border-slate-300 rounded-2xl py-3 pl-4 pr-28 text-base text-slate-900 focus:border-[#1B4EA7] focus:bg-white transition"
                 />
                 <div className="absolute right-2 flex items-center gap-1">
                   {term && (
@@ -370,13 +386,13 @@ export const SignyAITutorModal: React.FC<SignyAITutorModalProps> = ({
                 <div className="flex items-center gap-2 p-3 bg-slate-100 rounded-xl text-slate-600 text-[11px] font-medium">
                   <ShieldCheck className="w-4 h-4 text-[#3847AF] shrink-0" />
                   <span>
-                    DeafLMS AI never invents signs. All approved signs are verified by Deaf educators.
+                    Sign videos come from the lesson library. Ask for help if an explanation is unclear.
                   </span>
                 </div>
               </div>
             )}
           </div>
-        </div>
+        </dialog>
       )}
     </>
   );

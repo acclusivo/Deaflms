@@ -1,177 +1,78 @@
-'use client';
+﻿'use client';
 
-import React, { useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Code, Sliders, Video, ChevronDown } from 'lucide-react';
+import { Play, Code2, Check, ChevronDown } from 'lucide-react';
 import { SignyAITutorModal } from '@/components/student/SignyAITutorModal';
 import { HomeNavigation, LaunchHero, LaunchCourse, LaunchAccess } from '@/components/home/LaunchHomepage';
+import { FREE_ACCESS_END, isFreeLaunchActive } from '@/lib/early-access-policy';
 import { PartnersSection } from '@/components/home/PartnersSection';
 
-
-const FAQS = [
-  {
-    q: 'Do I need previous coding experience?',
-    a: 'No. The Frontend Web Development course starts from absolute basics. Every concept is explained visually in Nigerian Sign Language with live code examples.',
-  },
-  {
-    q: 'What can I learn for free?',
-    a: 'Create an account to access the seven introductory Frontend Web Development lessons during the December 2026 free period. No payment is required.',
-  },
-  {
-    q: 'Do I need to pay now?',
-    a: 'Payments are paused. Create an account and start Frontend Web Development Module 1. All seven lessons are free through 31 December 2026.',
-  },
-  {
-    q: 'Which sign language is used?',
-    a: 'The available Frontend Web Development lessons use Nigerian Sign Language (NSL).',
-  },
+const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00177D]';
+const steps = [
+  { title: 'Watch', icon: Play, detail: 'See HTML explained in Nigerian Sign Language. Pause and replay when you need to.', example: 'Learn one idea at a time' },
+  { title: 'Practise', icon: Code2, detail: 'Try the HTML from your lesson. Start with a heading, then add your own words.', example: '<h1>My first website</h1>' },
+  { title: 'Achieve', icon: Check, detail: 'Finish a lesson, save your progress and move to the next one.', example: 'Build your skills, lesson by lesson' },
 ];
 
 export default function LandingPage() {
-  const [activeFaq, setActiveFaq] = useState<number | null>(null);
-  const coursesRef = useRef<HTMLDivElement>(null);
-
-  const scrollToCourses = () => {
-    coursesRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-  };
-
+  const [free, setFree] = useState(false);
+  useEffect(() => { setFree(isFreeLaunchActive()); }, []);
+  const deadline = new Date(Date.parse(FREE_ACCESS_END) - 1).toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'long', year: 'numeric' });
+  const faqs = [
+    { q: 'Do I need coding experience?', a: 'No. Start with the introductory HTML lesson and work through the lessons in order.' },
+    { q: 'Which sign language will I see?', a: 'The seven available Frontend Web Development lessons use Nigerian Sign Language (NSL).' },
+    { q: 'What can I learn for free?', a: free ? `All seven introductory lessons are free until ${deadline}, Nigeria time. Create an account to save your progress. No payment is required during this period.` : 'You can preview the introductory lesson. Check the course page for current access options before you enrol.' },
+    { q: 'How do I get help?', a: <>Use the AI Tutor for a word explanation, or visit <Link href="/support" className={`underline underline-offset-4 ${focus}`}>Help</Link> for support with your account or lessons.</> },
+  ];
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900 antialiased selection:bg-teal-700 selection:text-white">
-
-      {/* 1. Shared Navigation Header */}
+    <div className="min-h-screen bg-white text-slate-900 antialiased selection:bg-[#00177D] selection:text-white">
       <HomeNavigation />
-
-      <main id="home-main" className="flex-1">
-
+      <main id="home-main">
         <LaunchHero />
-
-        {/* 3. Three Core Pillars (Clean & Human) */}
-        <section id="how-it-works" className="py-16 border-b border-[#E5EAF3] bg-[#F5F7FC]">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
-            <div className="text-center max-w-xl mx-auto space-y-2">
-              <h2 className="text-2xl sm:text-3xl font-black text-[#00177D] tracking-tight">
-                Built specifically for visual learners.
-              </h2>
-              <p className="text-xs sm:text-sm text-[#64748B]">
-                Most platforms simply put delayed captions over spoken video. DeafLMS is built around visual comprehension.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-              <div className="bg-white p-6 rounded-2xl border border-[#E5EAF3] shadow-xs space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-[#F0F4FA] text-[#1B4EA7] flex items-center justify-center font-bold">
-                  <Video className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-bold text-[#1F2937]">Native Sign Instruction</h3>
-                <p className="text-xs text-[#64748B] leading-relaxed">
-                  Every lesson is delivered by certified Deaf instructors in Nigerian Sign Language, with fingerspelled technical terms shown clearly on screen.
-                </p>
-              </div>
-
-              <div className="bg-white p-6 rounded-2xl border border-[#E5EAF3] shadow-xs space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-[#F0F4FA] text-[#1B4EA7] flex items-center justify-center font-bold">
-                  <Sliders className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-bold text-[#1F2937]">Motion Speed Controls</h3>
-                <p className="text-xs text-[#64748B] leading-relaxed">
-                  Slow down any video to 0.5x or 0.75x to study rapid handshapes and technical signs without audio pitch distortion.
-                </p>
-              </div>
-
-              <div className="bg-white p-6 rounded-2xl border border-[#E5EAF3] shadow-xs space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-[#F0F4FA] text-[#1B4EA7] flex items-center justify-center font-bold">
-                  <Code className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-bold text-[#1F2937]">In-Browser Code Lab</h3>
-                <p className="text-xs text-[#64748B] leading-relaxed">
-                  Write HTML and CSS in a split-screen editor right beside the signing instructor. No complex software installation required.
-                </p>
-              </div>
-
-            </div>
+        <section id="how-it-works" aria-labelledby="learning-title" className="scroll-mt-24 border-y border-slate-200 bg-[#F5F7FC] py-16 sm:py-20">
+          <div className="mx-auto max-w-6xl px-5 sm:px-6">
+            <p className="mb-3 text-sm font-semibold text-[#1B4EA7]">How you learn</p>
+            <h2 id="learning-title" className="max-w-xl text-3xl font-bold tracking-tight text-[#00177D] sm:text-4xl">Watch. Practise. Make progress.</h2>
+            <ol className="mt-10 grid gap-5 md:grid-cols-3">
+              {steps.map(({ title, icon: Icon, detail, example }, index) => (
+                <li key={title} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_2px_4px_rgba(0,23,125,0.03),0_12px_32px_rgba(0,23,125,0.04)]">
+                  <div className="mb-8 flex items-center justify-between"><span className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-[#1B4EA7]"><Icon aria-hidden="true" size={24} /></span><span aria-hidden="true" className="text-sm font-medium tabular-nums text-slate-500">0{index + 1}</span></div>
+                  <h3 className="text-xl font-semibold">{title}</h3>
+                  <p className="mt-3 leading-relaxed text-slate-600">{detail}</p>
+                  <p className={`mt-6 border-t border-slate-100 pt-5 text-sm text-[#00177D] ${index === 1 ? 'font-mono' : 'font-medium'}`}>{example}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
-
-        {/* 4. Institutional Partners & Collaborators */}
-        <PartnersSection />
-
-        <div ref={coursesRef}><LaunchCourse /></div>
+        <LaunchCourse />
         <LaunchAccess />
-
-        {/* 7. FAQs (Concise & Clear) */}
-        <section className="py-12 max-w-3xl mx-auto px-4 sm:px-6 space-y-6">
-          <div className="text-center space-y-1">
-            <h2 className="text-xl sm:text-2xl font-bold text-[#00177D]">
-              Frequently Asked Questions
-            </h2>
-          </div>
-
-          <div className="space-y-2.5">
-            {FAQS.map((faq, idx) => {
-              const isOpen = activeFaq === idx;
-              return (
-                <div key={idx} className="bg-white rounded-xl border border-[#E5EAF3] overflow-hidden">
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={`home-faq-${idx}`}
-                    onClick={() => setActiveFaq(isOpen ? null : idx)}
-                    className="w-full p-4 text-left font-semibold text-xs sm:text-sm text-[#1F2937] flex items-center justify-between gap-4 cursor-pointer hover:bg-[#F5F7FC]"
-                  >
-                    <span>{faq.q}</span>
-                    <ChevronDown className={`w-4 h-4 text-[#64748B] shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-                  </button>
-                  {isOpen && (
-                    <div id={`home-faq-${idx}`} className="px-4 pb-4 text-sm text-[#64748B] leading-relaxed border-t border-[#E5EAF3] pt-2">
-                      {faq.a}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+        <PartnersSection />
+        <section aria-labelledby="faq-title" className="mx-auto grid max-w-6xl gap-8 px-5 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_2fr]">
+          <div><p className="mb-3 text-sm font-semibold text-[#1B4EA7]">Before you start</p><h2 id="faq-title" className="text-3xl font-bold tracking-tight text-[#00177D]">Your questions</h2></div>
+          <div className="divide-y divide-slate-200 border-y border-slate-200">
+            {faqs.map(({ q, a }) => (
+              <details key={q} className="group">
+                <summary className={`flex min-h-16 cursor-pointer list-none items-center justify-between gap-5 py-5 text-base font-semibold [&::-webkit-details-marker]:hidden ${focus}`}>{q}<ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-[#1B4EA7] transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" /></summary>
+                <div className="max-w-2xl pb-6 pr-6 leading-relaxed text-slate-600">{a}</div>
+              </details>
+            ))}
           </div>
         </section>
-
-        {/* Safe AI Clarification Modal */}
-        <SignyAITutorModal />
-
       </main>
-
-      {/* 8. Clean Corporate Footer */}
-      <footer className="bg-white border-t border-[#E5EAF3] py-10 text-xs text-[#64748B]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              {/* <div className="w-6 h-6 rounded bg-[#00177D] text-white flex items-center justify-center font-bold text-xs">
-                DL
-              </div> */}
-              <span className="font-bold text-[#1F2937] text-sm">Deaf<span className="text-[#1B4EA7]">LMS</span></span>
-            </div>
-
-            <div className="flex items-center gap-4 text-xs">
-              <button onClick={scrollToCourses} className="hover:text-[#1B4EA7] cursor-pointer">
-                Courses
-              </button>
-              <a href="#partners" className="hover:text-[#1B4EA7] cursor-pointer">
-                Partners
-              </a>
-              <Link href="/keyboard-trainer" className="hover:text-[#1B4EA7]">
-                Keyboard Trainer
-              </Link>
-              <Link href="/login" className="hover:text-[#1B4EA7]">
-                Sign In
-              </Link>
-            </div>
+      <footer className="border-t border-slate-200 bg-slate-50 pb-28 pt-12">
+        <div className="mx-auto max-w-6xl px-5 sm:px-6">
+          <div className="grid gap-8 sm:grid-cols-2">
+            <div><Link href="/" className={`inline-flex min-h-11 items-center text-xl font-bold ${focus}`}>Deaf<span className="text-[#1B4EA7]">LMS</span></Link><p className="mt-2 max-w-sm leading-relaxed text-slate-600">Learn technology in Nigerian Sign Language.</p></div>
+            <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6">
+              {[['Courses', '/#courses'], ['Help', '/support'], ['Accessibility', '/accessibility'], ['Privacy', '/privacy'], ['Terms', '/terms'], ['Sign In', '/login']].map(([label, href]) => <Link key={label} href={href} className={`flex min-h-11 items-center text-sm text-slate-700 transition-colors duration-200 hover:text-[#00177D] hover:underline ${focus}`}>{label}</Link>)}
+            </nav>
           </div>
-
-          <div className="border-t border-[#E5EAF3] pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#64748B] text-center sm:text-left">
-            <p>&copy; {new Date().getFullYear()} Acclusivo DeafLMS. All rights reserved.</p>
-            {/* <p>100% visual instruction in Nigerian Sign Language (NSL).</p> */}
-          </div>
+          <p className="mt-8 border-t border-slate-200 pt-6 text-sm text-slate-600">&copy; {new Date().getFullYear()} Acclusivo DeafLMS. All rights reserved.</p>
         </div>
       </footer>
-
+      <SignyAITutorModal />
     </div>
   );
 }
