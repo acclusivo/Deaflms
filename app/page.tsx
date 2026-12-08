@@ -8,6 +8,7 @@ import { HomeNavigation, LaunchAccess } from '@/components/home/LaunchHomepage';
 import { CinematicHero, LearningJourney, InteractiveCourse, LearningBento, CinematicFooter } from '@/components/home/CinematicHomepage';
 import { FREE_ACCESS_END, isFreeLaunchActive } from '@/lib/early-access-policy';
 import { PartnersSection } from '@/components/home/PartnersSection';
+import { PublicTraction } from '@/components/home/PublicTraction';
 
 const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00177D]';
 
@@ -30,6 +31,7 @@ export default function LandingPage() {
         <InteractiveCourse />
         <LearningBento />
         <LaunchAccess />
+        <PublicTraction />
         <PartnersSection />
         <section aria-labelledby="faq-title" className="mx-auto grid max-w-6xl gap-8 px-5 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_2fr]">
           <div><p className="mb-3 text-sm font-semibold text-[#1B4EA7]">Before you start</p><h2 id="faq-title" className="text-3xl font-bold tracking-tight text-[#00177D]">Your questions</h2></div>
