@@ -1,6 +1,9 @@
 # dependencies
 node_modules/
 */node_modules/
+
+/.next-validation*/
+
 .pnp
 .pnp.js
 
