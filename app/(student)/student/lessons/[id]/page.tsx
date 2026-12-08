@@ -13,6 +13,7 @@ import { APPROVED_COMPUTER_WORDS } from '@/lib/approved-vocabulary';
 import { AccessibleSignVideoPlayer } from '@/components/common/AccessibleSignVideoPlayer';
 import { VisualCodeLab } from '@/components/student/VisualCodeLab';
 import { LessonActivity } from '@/components/student/LessonActivity';
+import { LessonAssessment } from '@/components/student/LessonAssessment';
 import { openClarifyModal } from '@/components/student/SignyAITutorModal';
 import {
   ArrowLeft,
@@ -201,7 +202,7 @@ export default function LessonVideoPage() {
   if (isFrontendLesson && !entitlement.allowed) {
     return (
       <div className="w-full">
-        <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 sm:py-12 space-y-8">
+        <main id="lesson-top" className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 sm:py-12 space-y-8">
           <Link
             href="/student/tracks/deaf-adult"
             className="inline-flex items-center gap-2 text-xs font-bold text-[#64748B] hover:text-[#1F2937] bg-white border border-[#E5EAF3] px-3.5 py-2 rounded-xl transition shadow-xs"
@@ -350,7 +351,7 @@ export default function LessonVideoPage() {
 
     return (
       <div className="w-full">
-        <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8 space-y-6">
+        <main id="lesson-top" className="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8 space-y-6">
                  {/* Top Breadcrumb & Status Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5EAF3] pb-4">
             <Link
@@ -481,6 +482,7 @@ export default function LessonVideoPage() {
             </div>
 
             {/* 2.5 Verified Learner Activity & Milestone Feedback */}
+            <LessonAssessment key={`assessment-${lesson.id}`} lessonId={lesson.id} />
             <LessonActivity key={lesson.id} lessonId={lesson.id} />
 
             {/* 3. Bottom Advancement Bar */}
@@ -696,7 +698,7 @@ export default function LessonVideoPage() {
 
   return (
     <div className="w-full">
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-8 space-y-6">
+      <main id="lesson-top" className="flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-8 space-y-6">
         
         {/* Top Breadcrumb & Step Progress */}
         <div className="flex items-center justify-between gap-4 border-b border-[#E5EAF3] pb-4">
@@ -1052,6 +1054,7 @@ export default function LessonVideoPage() {
             </div>
           </div>
         )}
+      <LessonAssessment key={`assessment-${lesson.id}`} lessonId={lesson.id} />
       </main>
 
       {/* SUPERVISED HELP MODAL */}

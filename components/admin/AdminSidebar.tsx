@@ -7,6 +7,7 @@ const items = [
   {label:'Traction report',href:'/admin/traction',Icon:BarChart3},
   {label:'Accounts',href:'/admin/users',Icon:Users},
   {label:'Courses',href:'/admin/courses',Icon:BookOpen},
+  {label:'Assessments',href:'/admin/assessments',Icon:BookOpen},
   {label:'Payments',href:'/admin/payments',Icon:CreditCard},
   {label:'Content studio',href:'/admin/content',Icon:Layers},
   {label:'Settings',href:'/admin/settings',Icon:Settings},
