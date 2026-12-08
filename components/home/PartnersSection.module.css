@@ -1,0 +1,29 @@
+﻿.viewport {margin-top:32px;overflow:hidden;padding:8px 0 18px;mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent)}
+.track {display:flex;width:max-content;animation:partner-drift 70s linear infinite}
+.group {display:flex;flex-shrink:0;gap:20px;padding-right:20px;align-items:stretch}
+.item {width:210px;flex-shrink:0;list-style:none}
+.card {display:flex;flex-direction:column;align-items:center;height:100%;padding:24px 16px 20px;border:1px solid #e6ebf4;border-radius:16px;background:linear-gradient(180deg,#fff,#f8faff);text-align:center;box-shadow:0 2px 4px #00177d03,0 8px 20px #00177d04;transition:border-color 200ms,box-shadow 200ms}
+a.card:hover {border-color:#1b4ea7;box-shadow:0 6px 20px #00177d12}
+.logo {position:relative;width:144px;height:76px;margin-bottom:20px}
+.name {font-size:14px;font-weight:600;line-height:1.5;color:#24324c}
+.category {margin-top:6px;font-size:12px;line-height:1.5;text-transform:capitalize;color:#52627c}
+.control {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px;border:1px solid #d4deed;border-radius:10px;color:#00177d;font-size:13px;font-weight:600;background:#fff;transition:background 200ms}
+.control:hover {background:#f0f4fc}
+.control:focus-visible,.card:focus-visible {outline:2px solid #00177d;outline-offset:2px}
+.viewport:hover .track,.viewport[data-paused='true'] .track {animation-play-state:paused}
+/* Reveal every original link in place during keyboard navigation. */
+.viewport:focus-within {mask-image:none;overflow:visible}
+.viewport:focus-within .track {animation:none;width:100%}
+.viewport:focus-within .group {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));width:100%;padding:0}
+.viewport:focus-within .item {width:auto}
+.viewport:focus-within .copy {display:none}
+@keyframes partner-drift {from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(max-width:640px) {.item{width:180px}.group{gap:14px;padding-right:14px}.card{padding:20px 12px}.logo{width:128px;height:68px}.track{animation-duration:80s}}
+@media(prefers-reduced-motion:reduce) {
+  .control {display:none}
+  .viewport {mask-image:none;overflow:visible}
+  .track {animation:none;width:100%}
+  .group {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));width:100%;padding:0}
+  .item {width:auto}
+  .copy {display:none}
+}
