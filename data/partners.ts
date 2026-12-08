@@ -76,22 +76,6 @@ export const RAW_PARTNERS: Partner[] = [
     alt: 'Nigeria National Association of the Deaf (NNAD) official logo',
     description: 'National apex organization representing Deaf citizens across Nigeria',
   },
-  {
-    id: 'abuja-school-for-the-deaf-kuje',
-    name: 'Abuja School for the Deaf Kuje',
-    logo: '/images/partners/abuja-school-for-the-deaf-kuje.svg',
-    category: 'partner',
-    alt: 'Abuja School for the Deaf Kuje official logo',
-    description: 'Government Special Education Center Kuje, Abuja FCT',
-  },
-  {
-    id: 'government-junior-secondary-school',
-    name: 'Government Junior Secondary School',
-    logo: '/images/partners/government-junior-secondary-school.svg',
-    category: 'collaborator',
-    alt: 'Government Junior Secondary School (GJSS) logo',
-    description: 'Inclusive education and special needs secondary education unit',
-  },
 ];
 
 /**
