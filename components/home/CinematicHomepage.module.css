@@ -1,0 +1,98 @@
+.hero {position:relative;overflow:hidden;background:linear-gradient(115deg,#fff 35%,#edf2fc 100%);padding:32px 24px 56px;border-bottom:1px solid #dce4f2}
+.heroGrid,.journeyGrid,.course,.sectionHeading,.bento,.footerInner {max-width:1152px;margin:auto}
+.heroGrid {display:grid;grid-template-columns:.85fr 1.15fr;align-items:start;gap:48px}
+.eyebrow {font-size:12px;font-weight:700;letter-spacing:.12em;color:#1b4ea7;line-height:1.6}
+.eyebrow span {margin:0 8px;color:#64748b}
+.heroCopy h1 {font-size:clamp(60px,6.3vw,84px);line-height:1;letter-spacing:-.065em;font-weight:750;color:#00177d;margin:22px 0}
+.heroCopy h1 span {color:#1b4ea7}
+.intro {font-size:22px;line-height:1.5;font-weight:500;max-width:330px;color:#17274b}
+.showcase {position:relative;padding:20px 0;min-width:0}
+.showcaseGlow {position:absolute;inset:0 -25% -15%;background:radial-gradient(ellipse,#bdcfee 0%,transparent 66%);pointer-events:none}
+.lessonWindow {position:relative;border:1px solid #cfdaee;border-radius:20px;background:#fff;box-shadow:0 4px 10px #00177d08,0 28px 65px #00177d19;overflow:hidden;scroll-margin-top:110px}
+.windowBar {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;font-size:12px;font-weight:600;color:#344562;background:#f5f7fc;border-bottom:1px solid #dce4f2}
+.statusDot {height:7px;width:7px;border-radius:50%;background:#1b4ea7}
+.videoStage {position:relative;aspect-ratio:16/9;background:#111827}
+.codeNote {position:relative;margin:16px 0 0 auto;width:75%;padding:22px 26px;border-radius:14px;background:#00145f;color:white;border:1px solid #4a62a5;box-shadow:0 15px 35px #00177d20}
+.codeNote code {display:block;margin-top:12px;font-size:14px;overflow-wrap:anywhere;color:#dbeafe}
+.codeNote p {font-size:26px;font-weight:650;letter-spacing:-.03em;margin-top:10px}
+.journey {background:#00145f;color:#fff;padding:90px 24px;scroll-margin-top:100px}
+.journeyGrid {display:grid;grid-template-columns:1fr 1fr;gap:100px;align-items:start}
+.stickyDemo {position:sticky;top:120px}
+.journey .eyebrow,.footer .eyebrow {color:#bcd2ff}
+.stickyDemo h2,.sectionHeading h2,.course h2,.footer h2 {font-size:clamp(34px,4vw,52px);font-weight:650;line-height:1.12;letter-spacing:-.045em;margin-top:16px}
+.journeyDemo {margin-top:32px;border:1px solid #536ba7;border-radius:16px;overflow:hidden;background:#071f5d}
+.journeyDemo .windowBar {background:#142d69;color:#dbeafe;border-color:#536ba7}
+.journeyDemo pre {padding:24px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:110px;color:#bce9f1}
+.journeyResult {margin:0 16px;padding:24px;background:#fff;border-radius:8px;color:#17274b;min-height:145px}
+.journeyResult span {font-size:10px;letter-spacing:.12em;color:#475569}
+.journeyResult h3 {font-size:25px;font-weight:650;margin-top:12px;overflow-wrap:anywhere}
+.journeyResult p {font-size:14px;margin-top:8px}
+.journeySteps {border-left:1px solid #6178b2;margin-top:40px}
+.journeySteps li {position:relative;display:flex;gap:24px;min-height:230px;padding:34px 0 34px 32px}
+.journeySteps li::before {content:'';position:absolute;left:-5px;top:47px;width:9px;height:9px;background:#a6bce8;border-radius:50%;transition:box-shadow 200ms}
+.journeySteps .currentStep::before {background:#fff;box-shadow:0 0 0 6px #a6bce833}
+.stepNumber {font-size:12px;letter-spacing:.05em;color:#bcd2ff;padding-top:6px}
+.journeySteps h3 {font-size:30px;font-weight:600;letter-spacing:-.03em}
+.journeySteps p {margin-top:12px;line-height:1.8;font-size:17px;color:#dbeafe;max-width:280px}
+.mobileCode {display:none}
+.course {display:grid;grid-template-columns:.9fr 1.1fr;gap:70px;align-items:center;padding:90px 24px;scroll-margin-top:90px}
+.course h2,.sectionHeading h2 {color:#00177d}
+.courseFacts {display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;font-size:14px;color:#334155}
+.courseFacts li {display:flex;align-items:center;gap:6px}
+.courseFacts svg {color:#1b4ea7}
+.playground {min-width:0;border-radius:20px;border:1px solid #d3def0;overflow:hidden;box-shadow:0 2px 6px #00177d05,0 20px 50px #00177d0d;background:#fff}
+.editor {background:#0b204e;color:#fff;padding:24px}
+.editor label {font-size:14px;font-weight:500}
+.codeInput {display:flex;align-items:center;gap:5px;margin:14px 0;font-size:14px;font-family:monospace;color:#bce9f1;min-width:0}
+.codeInput input {min-width:0;width:100%;min-height:48px;background:#18366b;color:white;border:1px solid #7697ca;border-radius:6px;padding:8px;font:inherit}
+.editor :focus-visible {outline-color:#fff}
+.checkLabel {display:flex;gap:10px;align-items:center;min-height:48px;margin-top:16px}
+.checkLabel input {width:20px;height:20px;accent-color:#1b4ea7}
+.liveResult {min-height:180px;padding:28px;color:#334155}
+.resultHeading {font-size:30px;line-height:1.2;font-weight:650;letter-spacing:-.03em;color:#00177d;margin:16px 0;overflow-wrap:anywhere}
+.bentoSection {background:#f3f5fa;padding:75px 24px 90px;border-top:1px solid #e0e6f0}
+.sectionHeading {display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:36px}
+.sectionHeading>p {line-height:1.8;color:#475569}
+.bento {display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+.bentoCard {position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:30px;border-radius:20px;border:1px solid #dbe3f0;background:#fff;overflow:hidden;transition:box-shadow 200ms,border-color 200ms}
+a.bentoCard:hover,button.bentoCard:hover {border-color:#1b4ea7;box-shadow:0 10px 28px #00177d12}
+.bentoCard>svg {color:#1b4ea7;margin-bottom:22px}
+.bentoCard h3 {font-size:24px;line-height:1.2;letter-spacing:-.03em;font-weight:650;color:#00177d}
+.bentoCard p {margin-top:12px;font-size:16px;line-height:1.7;color:#475569;max-width:390px}
+.signCard {grid-row:span 2;background:#e6edf9;padding-bottom:28px}
+.visualWord {font-size:clamp(36px,4.6vw,60px);line-height:1.1;letter-spacing:-.06em;color:#1b4ea7;font-weight:650;margin:40px 0}
+.codeCard {grid-column:span 2}
+.miniCode {display:flex;align-items:center;gap:24px;flex-wrap:wrap;width:100%;margin:28px 0;padding:24px;border-radius:12px;background:#f3f5fa;color:#00177d}
+.miniCode code {font-size:14px}.miniCode strong {font-size:28px;letter-spacing:-.03em}
+.cardLink {display:flex;gap:12px;align-items:center;min-height:44px;margin-top:auto;font-size:14px;font-weight:650;color:#00177d}
+.progressIllustration {display:flex;gap:7px;margin:28px 0 10px;width:100%}
+.progressIllustration span {height:7px;flex:1;background:#bdcceb;border-radius:4px}.progressIllustration span:first-child {background:#1b4ea7}
+.tutorCard {background:#fff8e8;border-color:#e5d8ba}.tutorCard .cardLink {margin-top:24px}
+.footer {padding:70px 24px 110px;background:linear-gradient(120deg,#00145f,#00177d);color:white}
+.footer :focus-visible {outline-color:white}
+.footerTop {display:flex;align-items:center;justify-content:space-between;gap:32px;padding-bottom:56px;border-bottom:1px solid #6075a6}
+.footerBottom {display:flex;justify-content:space-between;gap:32px;margin-top:36px}
+.footerBottom nav {display:grid;grid-template-columns:repeat(3,1fr);gap:0 28px}
+.footerBottom nav a {display:flex;align-items:center;min-height:44px;font-size:14px;color:#dbeafe}.footerBottom nav a:hover {color:white;text-decoration:underline}
+@media (prefers-reduced-motion:no-preference) {
+  .lessonWindow {animation:arrive 650ms 80ms both}
+  .codeNote {animation:arrive 650ms 160ms both}
+  @keyframes arrive {from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+}
+@media(max-width:1000px) {
+  .heroGrid {gap:28px;grid-template-columns:1fr 1fr}.heroCopy h1 {font-size:68px}.codeNote {right:0;width:88%}.journeyGrid {gap:45px}.course {gap:36px}.bento {grid-template-columns:1fr 1fr}.signCard {grid-row:span 1}.codeCard {grid-column:span 1}.visualWord {margin:24px 0}.miniCode {gap:12px}
+}
+@media(max-width:700px) {
+  .hero {padding:32px 20px 44px}.heroGrid {grid-template-columns:1fr;gap:32px}.heroCopy h1 {font-size:72px}.heroCopy {max-width:480px}.intro {font-size:21px;max-width:none}.showcase {padding-top:0;padding-bottom:0}.codeNote {width:70%;padding:16px 20px}.codeNote code {font-size:11px}.codeNote p {font-size:21px}.windowBar {padding:14px 16px}.journey {padding:55px 20px}.journeyGrid {grid-template-columns:1fr;gap:12px}.stickyDemo {position:static}.journeyDemo {display:none}.journeySteps {margin-top:24px}.journeySteps li {min-height:0;padding:20px 0 26px 22px;gap:16px}.journeySteps li::before {top:32px}.journeySteps p {max-width:none}.mobileCode {display:block;margin-top:16px;color:#bce9f1;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.course {grid-template-columns:1fr;padding:55px 20px;gap:32px}.bentoSection {padding:50px 20px}.sectionHeading {display:block}.sectionHeading>p {margin-top:16px}.bento {gap:12px}.bentoCard {padding:22px}.signCard,.codeCard {grid-column:span 2}.visualWord {font-size:42px}.progressCard,.tutorCard {grid-column:span 2}.footer {padding:50px 20px 110px}.footerTop,.footerBottom {align-items:flex-start;flex-direction:column}.footerBottom nav {gap:0 24px}.codeInput {font-size:12px}.editor {padding:20px}.resultHeading {font-size:26px}
+}
+
+.speedCard {grid-column:span 2}.visualCard {grid-column:span 1}
+@media(max-width:700px){.speedCard,.visualCard{grid-column:span 2}}
+
+@media(prefers-reduced-motion:no-preference) {
+  @supports(animation-timeline:view()) {
+    .bentoCard {animation:section-arrive linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+    @keyframes section-arrive {from{transform:translateY(20px)}to{transform:translateY(0)}}
+  }
+  a.bentoCard:active,button.bentoCard:active {transform:translateY(2px)}
+}
