@@ -20,6 +20,9 @@ import {
 export interface VisualCodeLabProps {
   initialExerciseIndex?: number;
   hideExerciseSelector?: boolean;
+  onValidated?: (passed: boolean, preview?: string) => void;
+  requireEdit?: boolean;
+  draftKey?: string;
 }
 
 interface CodeExercise {
@@ -131,6 +134,9 @@ const EXERCISES: CodeExercise[] = [
 export const VisualCodeLab: React.FC<VisualCodeLabProps> = ({
   initialExerciseIndex = 0,
   hideExerciseSelector = false,
+  onValidated,
+  requireEdit = false,
+  draftKey,
 }) => {
   const defaultEx = EXERCISES[initialExerciseIndex] || EXERCISES[0];
   const [selectedExercise, setSelectedExercise] = useState<CodeExercise>(defaultEx);
@@ -138,8 +144,9 @@ export const VisualCodeLab: React.FC<VisualCodeLabProps> = ({
   const [cssCode, setCssCode] = useState<string>(defaultEx.initialCss);
   const [activeEditorTab, setActiveEditorTab] = useState<'html' | 'css'>('html');
   const [previewKey, setPreviewKey] = useState<number>(0);
-  const [showSignHelp, setShowSignHelp] = useState<boolean>(true);
+  const [showSignHelp, setShowSignHelp] = useState<boolean>(false);
   const [testResult, setTestResult] = useState<{ passed: boolean; message: string } | null>(null);
+  const [draftReady, setDraftReady] = useState(false);
 
   useEffect(() => {
     const ex = EXERCISES[initialExerciseIndex] || EXERCISES[0];
@@ -148,7 +155,22 @@ export const VisualCodeLab: React.FC<VisualCodeLabProps> = ({
     setCssCode(ex.initialCss);
     setTestResult(null);
     setPreviewKey((k) => k + 1);
-  }, [initialExerciseIndex]);
+    try {
+      const draft = draftKey ? JSON.parse(sessionStorage.getItem(draftKey) || 'null') : null;
+      if (draft?.exercise === ex.id && typeof draft.html === 'string' && typeof draft.css === 'string' && draft.html.length <= 50000 && draft.css.length <= 50000) {
+        setHtmlCode(draft.html); setCssCode(draft.css);
+      }
+    } catch { /* A blocked or invalid browser draft never blocks the lesson. */ }
+    setDraftReady(true);
+  }, [initialExerciseIndex, draftKey]);
+
+  useEffect(() => {
+    if (!draftReady || !draftKey) return;
+    const timer = setTimeout(() => {
+      try { sessionStorage.setItem(draftKey, JSON.stringify({ exercise: selectedExercise.id, html: htmlCode, css: cssCode })); } catch { /* Optional browser draft. */ }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [draftReady, draftKey, selectedExercise.id, htmlCode, cssCode]);
 
   const handleSelectExercise = (ex: CodeExercise) => {
     setSelectedExercise(ex);
@@ -160,16 +182,19 @@ export const VisualCodeLab: React.FC<VisualCodeLabProps> = ({
 
   const handleRunCode = () => {
     setPreviewKey((k) => k + 1);
-    const passed = selectedExercise.validationCheck(htmlCode, cssCode);
+    const edited = htmlCode !== selectedExercise.initialHtml || cssCode !== selectedExercise.initialCss;
+    const passed = (!requireEdit || edited) && selectedExercise.validationCheck(htmlCode, cssCode);
+    onValidated?.(passed, passed ? srcDoc : undefined);
     setTestResult({
       passed,
       message: passed
         ? selectedExercise.successMessage
-        : 'Check your syntax and requirements to match the exercise goals.',
+        : requireEdit && !edited ? 'Make one change to the example, then run your code.' : 'Check your syntax and requirements to match the exercise goals.',
     });
   };
 
   const handleReset = () => {
+    onValidated?.(false);
     setHtmlCode(selectedExercise.initialHtml);
     setCssCode(selectedExercise.initialCss);
     setTestResult(null);
@@ -182,6 +207,7 @@ export const VisualCodeLab: React.FC<VisualCodeLabProps> = ({
     <html>
       <head>
         <meta charset="utf-8" />
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; form-action 'none'; base-uri 'none'" />
         <style>
           body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -200,7 +226,7 @@ export const VisualCodeLab: React.FC<VisualCodeLabProps> = ({
   `;
 
   return (
-    <div className="bg-white rounded-3xl border-2 border-slate-200 overflow-hidden shadow-sm space-y-0">
+    <div className="[&_button]:min-h-11 [&_button]:min-w-11 [&_button:focus-visible]:outline [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_textarea:focus-visible]:outline [&_textarea:focus-visible]:outline-2 [&_textarea:focus-visible]:outline-offset-2 motion-reduce:[&_*]:animate-none bg-white rounded-3xl border-2 border-slate-200 overflow-hidden shadow-sm space-y-0">
       {/* Exercise Selector Bar */}
       <div className="bg-slate-900 text-white p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -212,7 +238,7 @@ export const VisualCodeLab: React.FC<VisualCodeLabProps> = ({
               <span className="text-[10px] font-black uppercase tracking-wider bg-teal-500/20 text-teal-300 border border-teal-400/30 px-2 py-0.5 rounded">
                 Interactive Code Lab
               </span>
-              <span className="text-xs text-slate-400 font-medium">Ages 18+ Career Track</span>
+
             </div>
             <h2 className="text-lg font-black text-white">{selectedExercise.title}</h2>
           </div>
@@ -328,15 +354,18 @@ export const VisualCodeLab: React.FC<VisualCodeLabProps> = ({
             {activeEditorTab === 'html' ? (
               <textarea
                 value={htmlCode}
-                onChange={(e) => setHtmlCode(e.target.value)}
+                aria-label="HTML code"
+                onChange={(e) => { setHtmlCode(e.target.value); setTestResult(null); onValidated?.(false); }}
                 spellCheck={false}
+                maxLength={50000}
                 className="w-full h-full min-h-[380px] bg-transparent text-emerald-300 focus:outline-none resize-none leading-relaxed font-mono selection:bg-teal-700"
                 placeholder="Write HTML code here..."
               />
             ) : (
               <textarea
                 value={cssCode}
-                onChange={(e) => setCssCode(e.target.value)}
+                aria-label="CSS code"
+                onChange={(e) => { setCssCode(e.target.value); setTestResult(null); onValidated?.(false); }}
                 spellCheck={false}
                 className="w-full h-full min-h-[380px] bg-transparent text-sky-300 focus:outline-none resize-none leading-relaxed font-mono selection:bg-teal-700"
                 placeholder="Write CSS styling rules here..."
@@ -368,14 +397,14 @@ export const VisualCodeLab: React.FC<VisualCodeLabProps> = ({
               key={previewKey}
               srcDoc={srcDoc}
               title="Live Visual Code Preview"
-              sandbox="allow-scripts"
+              sandbox=""
               className="w-full h-full border-none min-h-[360px]"
             />
           </div>
 
           {/* Test Validation Results Box */}
           {testResult && (
-            <div
+            <div role="status"
               className={`p-3.5 border-t text-xs font-bold flex items-center gap-2 animate-fade-in ${
                 testResult.passed
                   ? 'bg-emerald-50 text-emerald-800 border-emerald-300'

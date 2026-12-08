@@ -34,7 +34,7 @@ const QUESTIONS = [
   ['satisfaction', 'Overall satisfaction'],
 ] as const;
 
-export function LessonActivity({ lessonId }: { lessonId: string }) {
+export function LessonActivity({ lessonId, feedbackOnly = false }: { lessonId: string; feedbackOnly?: boolean }) {
   const [message, setMessage] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -53,11 +53,12 @@ export function LessonActivity({ lessonId }: { lessonId: string }) {
   }
 
   useEffect(() => {
-    setComplete(false);
+    setComplete(feedbackOnly);
     setFeedbackSent(false);
     setMessage('');
     setErrorMsg('');
 
+    if (feedbackOnly) return;
     const recordWhenVisible = () => { if (document.visibilityState !== 'visible') return;
       void start().catch(() => {
         setMessage('Activity was not saved yet. Sign in and use the completion button to save.');
@@ -66,7 +67,7 @@ export function LessonActivity({ lessonId }: { lessonId: string }) {
     recordWhenVisible();
     document.addEventListener('visibilitychange', recordWhenVisible);
     return () => document.removeEventListener('visibilitychange', recordWhenVisible);
-  }, [lessonId]);
+  }, [lessonId, feedbackOnly]);
 
   async function finish() {
     setBusy(true);
@@ -109,7 +110,7 @@ export function LessonActivity({ lessonId }: { lessonId: string }) {
       aria-label="Learning progress and feedback"
       className="rounded-3xl border border-[#E5EAF3] bg-white p-6 sm:p-8 shadow-xs space-y-5"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {!feedbackOnly && <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <span className="text-xs font-black uppercase tracking-wider text-[#1B4EA7]">
             Your learning record
@@ -133,6 +134,7 @@ export function LessonActivity({ lessonId }: { lessonId: string }) {
         </button>
       </div>
 
+      }
       {message && (
         <p
           role="status"
@@ -203,7 +205,7 @@ export function LessonActivity({ lessonId }: { lessonId: string }) {
           </button>
         </form>
       )}
-      <PurchaseInterest completed={complete}/>
+      {!feedbackOnly && <PurchaseInterest completed={complete}/>}
     </section>
   );
 }

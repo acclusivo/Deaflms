@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useRef, useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
+const MuxPlayer = dynamic(() => import('@mux/mux-player-react'), { ssr: false, loading: () => <p role="status" className="p-8 text-white">Loading video controls...</p> });
 import {
   Play,
   Pause,
@@ -120,7 +122,7 @@ export const AccessibleSignVideoPlayer: React.FC<AccessibleSignVideoPlayerProps>
   // Simulated timer progression when playing without raw media file
   useEffect(() => {
     let interval: NodeJS.Timeout;
-    if (isPlaying && (videoError || !videoRef.current || videoRef.current.paused)) {
+    if (allowSimulatedPlayback && !muxPlaybackId && !youtubeId && isPlaying && (videoError || !videoRef.current || videoRef.current.paused)) {
       interval = setInterval(() => {
         setSimulatedProgress((prev) => {
           const next = prev + speed;
@@ -135,7 +137,7 @@ export const AccessibleSignVideoPlayer: React.FC<AccessibleSignVideoPlayerProps>
       }, 1000);
     }
     return () => clearInterval(interval);
-  }, [isPlaying, videoError, speed, duration, onEnded, onTimeUpdate]);
+  }, [isPlaying, videoError, speed, duration, onEnded, onTimeUpdate, allowSimulatedPlayback, muxPlaybackId, youtubeId]);
 
   const handleSpeedChange = (newSpeed: number) => {
     setSpeed(newSpeed);
@@ -166,6 +168,13 @@ export const AccessibleSignVideoPlayer: React.FC<AccessibleSignVideoPlayerProps>
 
   const effectiveCurrentTime = videoRef.current && !videoError ? currentTime : simulatedProgress;
   const progressPercent = Math.min(100, (effectiveCurrentTime / (duration || 60)) * 100);
+
+  if (muxPlaybackId) return <div className={`overflow-hidden rounded-2xl bg-slate-950 ${className}`}>
+    <MuxPlayer playbackId={muxPlaybackId} streamType="on-demand" title={source.title}
+      autoPlay={autoPlay} playsInline preload="metadata" playbackRates={[0.5,0.75,1]}
+      onEnded={() => onEnded?.()} onTimeUpdate={event => { const media = event.target as unknown as HTMLVideoElement; onTimeUpdate?.(media.currentTime,media.duration); }}
+      style={{width:'100%',aspectRatio:'16 / 9'}} />
+  </div>;
 
   return (
     <div

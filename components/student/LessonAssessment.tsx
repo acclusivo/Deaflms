@@ -6,7 +6,7 @@ import { CheckCircle2, RotateCcw, BookOpen, ArrowRight } from 'lucide-react';
 import { assessmentRequest } from '@/lib/assessments/client';
 import { Assessment, AssessmentResult, buildPreview } from '@/lib/assessments/types';
 
-export function LessonAssessment({ lessonId }: { lessonId: string }) {
+export function LessonAssessment({ lessonId, onPassed, onReview, onUnavailable }: { lessonId: string; onPassed?: () => void; onReview?: () => void; onUnavailable?: () => void }) {
   const [assessment, setAssessment] = useState<Assessment | null>(null);
   const [answers, setAnswers] = useState<Record<string, string | Record<string,string>>>({});
   const [result, setResult] = useState<AssessmentResult | null>(null);
@@ -25,6 +25,8 @@ export function LessonAssessment({ lessonId }: { lessonId: string }) {
     return () => { current = false; };
   }, [lessonId,reload]);
   useEffect(() => { if (result) resultHeading.current?.focus(); }, [result]);
+  useEffect(() => { if (assessment?.passed) onPassed?.(); }, [assessment?.passed, onPassed]);
+  useEffect(() => { if (!loading && !assessment && !error) onUnavailable?.(); }, [loading, assessment, error, onUnavailable]);
   function update(id: string, answer: string | Record<string,string>) { requestId.current = null; setAnswers(previous => ({ ...previous, [id]: answer })); }
   async function submit(event: React.FormEvent) {
     event.preventDefault(); if (!assessment || busy) return;
@@ -52,7 +54,7 @@ export function LessonAssessment({ lessonId }: { lessonId: string }) {
           {feedback && <div className={`mt-4 rounded-lg border p-4 ${feedback.correct ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-950'}`}><p className="font-semibold">{feedback.correct ? 'Correct' : 'Keep practising'}</p><p className="mt-2 leading-7">{feedback.explanation}</p></div>}
         </fieldset>;
       })}
-      {result ? <div className="rounded-xl border border-blue-200 bg-blue-50 p-5"><h3 ref={resultHeading} tabIndex={-1} className="text-xl font-semibold text-[#00177D]">{result.passed ? 'Assessment passed' : 'Your practice is saved'}: {result.score} of {result.total} correct</h3><p className="mt-2 leading-7 text-slate-700">{result.passed ? 'You can continue learning or practise again.' : 'Read the feedback, revisit the lesson, and try again when you are ready.'}</p><div className="mt-4 flex flex-wrap gap-3"><button type="button" className={`${button} bg-[#00177D] text-white hover:bg-[#1B4EA7]`} onClick={() => { setResult(null); setAnswers({}); requestId.current=null; }}><RotateCcw size={18} aria-hidden="true"/>Try again</button><a href="#lesson-top" className={`${button} border border-blue-300 text-[#00177D]`}><BookOpen size={18} aria-hidden="true"/>Review lesson</a></div></div> : <button type="submit" disabled={busy} className={`${button} bg-[#00177D] text-white hover:bg-[#1B4EA7] disabled:opacity-60`}>{busy ? 'Checking and saving…' : 'Check my answers'}<ArrowRight size={18} aria-hidden="true"/></button>}
+      {result ? <div className="rounded-xl border border-blue-200 bg-blue-50 p-5"><h3 ref={resultHeading} tabIndex={-1} className="text-xl font-semibold text-[#00177D]">{result.passed ? 'Assessment passed' : 'Your practice is saved'}: {result.score} of {result.total} correct</h3><p className="mt-2 leading-7 text-slate-700">{result.passed ? 'You can continue learning or practise again.' : 'Read the feedback, revisit the lesson, and try again when you are ready.'}</p><div className="mt-4 flex flex-wrap gap-3"><button type="button" className={`${button} bg-[#00177D] text-white hover:bg-[#1B4EA7]`} onClick={() => { setResult(null); setAnswers({}); requestId.current=null; }}><RotateCcw size={18} aria-hidden="true"/>Try again</button><a href="#lesson-top" onClick={onReview} className={`${button} border border-blue-300 text-[#00177D]`}><BookOpen size={18} aria-hidden="true"/>Review lesson</a></div></div> : <button type="submit" disabled={busy} className={`${button} bg-[#00177D] text-white hover:bg-[#1B4EA7] disabled:opacity-60`}>{busy ? 'Checking and saving…' : 'Check my answers'}<ArrowRight size={18} aria-hidden="true"/></button>}
     </form>}
   </section>;
 }

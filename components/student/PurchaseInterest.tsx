@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { PURCHASE_OFFER } from '@/lib/purchase-offer';
 const control = 'min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900';
-export function PurchaseInterest({ completed }: { completed: boolean }) {
+export function PurchaseInterest({ completed, standalone = false }: { completed: boolean; standalone?: boolean }) {
+  const [loaded,setLoaded]=useState(false);
   const [eligible,setEligible]=useState(false),[choice,setChoice]=useState(''),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
   async function call(body?:unknown) {
     const {data}=await supabase?.auth.getSession() || {data:null};
@@ -11,8 +12,8 @@ export function PurchaseInterest({ completed }: { completed: boolean }) {
     const response=await fetch('/api/purchase-interest',{method:body?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
     const result=await response.json();if(!response.ok)throw new Error(result.error);return result;
   }
-  useEffect(()=>{let current=true;void call().then(result=>{if(current){setEligible(result.eligible);setChoice(result.choice || '');if(result.choice)setMessage('Your previous answer is saved. You can change it below.');}}).catch(()=>{});return()=>{current=false;};},[completed]);
-  if(!eligible)return null;
+  useEffect(()=>{let current=true;void call().then(result=>{if(current){setEligible(result.eligible);setChoice(result.choice || '');if(result.choice)setMessage('Your previous answer is saved. You can change it below.');}}).catch(()=>{if(current)setError('The survey is unavailable. Please try again later.');}).finally(()=>{if(current)setLoaded(true);});return()=>{current=false;};},[completed]);
+  if(!eligible)return standalone ? <p role="status" className="rounded-xl border border-slate-200 bg-white p-5 leading-7 text-slate-700">{!loaded ? 'Checking survey availability...' : error || 'This optional survey is not available for your account yet. Continue learning and check again later.'}</p> : null;
   return <form className="space-y-4 border-t border-slate-200 pt-6" onSubmit={async e=>{e.preventDefault();setBusy(true);setMessage('');setError('');try{await call({choice,consent,offerVersion:PURCHASE_OFFER.version});setMessage('Thank you. Your answer is saved. No payment has been taken.');}catch(e){setError(e instanceof Error?e.message:'Please retry.');}finally{setBusy(false);}}}>
     <h3 className="text-lg font-semibold text-slate-900">Help us plan paid access</h3>
     <p className="text-sm leading-6 text-slate-700">{PURCHASE_OFFER.description}</p>
