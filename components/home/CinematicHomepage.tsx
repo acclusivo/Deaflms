@@ -56,7 +56,6 @@ export function CinematicHero() {
             <Link href={user ? '/student/courses/course-frontend-web-1' : signup} className={`${button} bg-[#00177D] text-white hover:bg-[#1B4EA7]`}>{free ? 'Start Learning Free' : 'Start Learning'}<ArrowRight size={19} aria-hidden="true" /></Link>
             <a href="#lesson-preview" className={`${button} text-[#00177D] hover:bg-blue-50`}><Play size={18} aria-hidden="true" />Watch How It Works</a>
           </div>
-          <p className="mt-5 text-sm leading-6 text-slate-600">7 lessons</p>
         </div>
         <div className={styles.showcase}>
           <div className={styles.showcaseGlow} aria-hidden="true" />
